@@ -28,8 +28,44 @@ with a:
  st.json({c:float(row[f"probability_{c}"]) for c in ["Dropout","Enrolled","Graduate"]})
 with b:
  st.subheader("Sortie XAI")
- if xai: st.json(xai[method])
- else: st.info("Aucune sortie XAI. Exécutez python -m src.explain.")
+
+if not xai:
+    st.info("Aucune sortie XAI enregistrée pour ce cas.")
+elif method == "shap":
+        shap_result = xai.get("shap", {})
+        st.write(f"Classe expliquée : {shap_result.get('class_explained', 'inconnue')}")
+        st.dataframe(pd.DataFrame(shap_result.get("top7", [])), use_container_width=True)
+        st.caption(
+            "Somme des contributions restantes : "
+            f"{shap_result.get('other_contribution_sum', 'non disponible')}"
+        )
+elif method == "anchors":
+        anchor = xai.get("anchors", {})
+        st.subheader("Règle")
+        st.json(anchor.get("rule", []))
+
+        precision = anchor.get("precision")
+        coverage = anchor.get("coverage")
+        if precision is not None:
+            st.metric("Précision Anchor", f"{float(precision):.3f}")
+            if float(precision) < 0.95:
+                st.warning("Cette règle n'atteint pas le seuil demandé de 0,95.")
+        if coverage is not None:
+            st.metric("Couverture", f"{float(coverage):.3f}")
+elif method == "counterfactual":
+        cf = xai.get("counterfactual", {})
+        if cf.get("status") == "ok":
+            st.success(f"Contrefactuel trouvé vers : {cf.get('target_class', 'cible inconnue')}")
+            st.json(cf.get("changes", {}))
+            with st.expander("Valeurs complètes du contrefactuel"):
+                st.json(cf.get("counterfactual", {}))
+        else:
+            st.info(
+                "Aucun contrefactuel trouvé avec la configuration actuelle. "
+                "Cela ne prouve pas qu'il est impossible."
+            )
+            st.caption(f"Statut enregistré : {cf.get('status', 'inconnu')}")
+            st.caption(f"Variables autorisées : {cf.get('actionable_features', [])}")
 answer=next((x for x in answers if x["instance_id"]==iid and x["method"]==method and x["provider"]==provider and x["level"]==level and x["profile"]==profile),None)
 st.subheader("Explication en langage naturel")
 st.write(answer["response"] if answer else "Aucune réponse enregistrée pour ces choix.")
