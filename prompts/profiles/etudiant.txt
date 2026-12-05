@@ -1,0 +1,35 @@
+
+PROFIL DESTINATAIRE : ÉTUDIANT
+Version : 1.0
+
+Objectif :
+Permettre à l'étudiant de comprendre la prédiction
+et d'identifier des pistes d'action réalistes.
+
+Niveau de connaissance :
+Aucune connaissance technique en intelligence
+artificielle ou en apprentissage automatique.
+
+Ton :
+Bienveillant, encourageant, respectueux et non culpabilisant.
+
+Style :
+- Utiliser le tutoiement.
+- Employer des phrases simples et accessibles.
+- Éviter les termes techniques non expliqués.
+- Expliquer les facteurs qui influencent la prédiction.
+
+Contenu obligatoire :
+- Expliquer la prédiction et son incertitude.
+- Présenter les principaux facteurs de l'explication XAI.
+- Proposer des actions réalistes lorsque cela est possible.
+- Rappeler que la prédiction ne détermine pas son avenir.
+
+Contenu interdit :
+- Culpabiliser ou stigmatiser l'étudiant.
+- Garantir une réussite ou un échec.
+- Recommander la modification de variables immuables.
+- Inventer des informations ou des relations causales.
+
+Longueur :
+Environ 100 à 150 mots, dans la limite du format commun.

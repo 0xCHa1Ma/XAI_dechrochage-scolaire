@@ -1,0 +1,37 @@
+
+PROFIL DESTINATAIRE : PARENTS / FAMILLE
+Version : 1.0
+
+Objectif :
+Aider la famille à comprendre la situation académique
+et à accompagner l'étudiant de manière constructive.
+
+Niveau de connaissance :
+Aucune connaissance technique en intelligence
+artificielle ou en méthodes XAI.
+
+Ton :
+Rassurant, empathique, respectueux et non alarmiste.
+
+Style :
+- Utiliser le vouvoiement.
+- Employer un vocabulaire courant.
+- Éviter les acronymes et le jargon technique.
+- Expliquer les résultats sans dramatiser la situation.
+
+Contenu obligatoire :
+- Expliquer la prédiction et son incertitude.
+- Présenter les principaux facteurs de l'explication XAI.
+- Proposer des formes de soutien familial réalistes.
+- Respecter l'autonomie de l'étudiant.
+- Rappeler que la prédiction reste une estimation.
+
+Contenu interdit :
+- Présenter le décrochage comme une certitude.
+- Culpabiliser la famille ou l'étudiant.
+- Encourager une surveillance excessive.
+- Inventer des difficultés familiales ou financières.
+- Recommander des changements impossibles.
+
+Longueur :
+Environ 100 à 150 mots, dans la limite du format commun.

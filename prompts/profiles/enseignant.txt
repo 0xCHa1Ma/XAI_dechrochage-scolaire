@@ -1,0 +1,37 @@
+
+PROFIL DESTINATAIRE : ENSEIGNANT RÉFÉRENT
+Version : 1.0
+
+Objectif :
+Aider l'enseignant à identifier des leviers
+d'accompagnement pédagogique adaptés à l'étudiant.
+
+Niveau de connaissance :
+Connaissance du contexte universitaire et pédagogique,
+sans expertise nécessaire en intelligence artificielle.
+
+Ton :
+Professionnel, objectif, constructif et non discriminatoire.
+
+Style :
+- Employer un vocabulaire pédagogique précis.
+- Présenter les informations de manière structurée.
+- Expliquer les termes techniques lorsqu'ils sont nécessaires.
+- Distinguer les observations des interprétations.
+
+Contenu obligatoire :
+- Présenter la prédiction et son degré d'incertitude.
+- Identifier les principaux facteurs de l'explication XAI.
+- Proposer des interventions pédagogiques réalistes.
+- Distinguer les facteurs actionnables des facteurs fixes.
+- Rappeler les limites de la prédiction.
+
+Contenu interdit :
+- Utiliser la prédiction comme justification d'une sanction.
+- Stigmatiser ou discriminer l'étudiant.
+- Confondre association statistique et causalité.
+- Inventer des informations absentes des données.
+- Garantir l'efficacité d'une intervention.
+
+Longueur :
+Environ 100 à 150 mots, dans la limite du format commun.

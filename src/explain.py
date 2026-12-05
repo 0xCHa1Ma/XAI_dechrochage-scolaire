@@ -5,6 +5,7 @@ from pathlib import Path
 import joblib
 import numpy as np
 import pandas as pd
+from src.data_pipeline import X_train, y_train
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "outputs"
@@ -22,7 +23,10 @@ def jsonable(value):
     if isinstance(value, np.ndarray): return value.tolist()
     return str(value)
 
-def main():
+def main(
+    input_filename="selected_instances.csv",
+    output_filename="xai_explanations.jsonl"
+):
     model = joblib.load(OUT / "model.joblib")
     raw_df = pd.read_csv(ROOT / "data/data.csv", sep=";")
     raw_df.columns = raw_df.columns.str.strip()
@@ -31,9 +35,15 @@ def main():
         c for c in raw_df.columns
         if c.startswith("Curricular units 2nd sem")
     ]
-    train = raw_df.drop(columns=["Target", *future])
+    train = X_train.copy()
+    assert len(train) == 3096
+    assert train.index.equals(y_train.index)
 
-    selected = pd.read_csv(OUT / "selected_instances.csv")
+    print("Nombre d'instances de référence :", len(train))
+
+    np.random.seed(42)
+
+    selected = pd.read_csv(OUT / input_filename)
     meta = {"instance_id", "true_class", "predicted_class", "confidence", "probability_margin", "is_correct", "is_uncertain", *[f"probability_{c}" for c in LABELS]}
     features = [c for c in selected.columns if c not in meta]
     X = selected[features]
@@ -161,9 +171,9 @@ def main():
                     return self.fitted.predict_proba(pd.DataFrame(data, columns=self.columns))
 
             train_frame = train[features].copy()
-            train_frame["Target"] = raw_df["Target"].map(
+            train_frame["Target"] = y_train.map(
                 {"Dropout": 0, "Enrolled": 1, "Graduate": 2}
-            ).to_numpy()
+            )
             continuous = [c for c in features if c not in CATEGORICAL]
 
             d = dice_ml.Data(
@@ -240,8 +250,8 @@ def main():
         record = {"instance_id": str(selected.iloc[pos]["instance_id"]), "true_class": str(selected.iloc[pos]["true_class"]), "predicted_class": pred, "probabilities": {c: float(selected.iloc[pos][f"probability_{c}"]) for c in LABELS}, "shap": {"class_explained": pred, "top7": attribution, "other_contribution_sum": float(np.sum(vals) - sum(v["contribution"] for v in attribution))}, "anchors": anchor, "counterfactual": counterfactual}
         records.append(record)
     OUT.mkdir(exist_ok=True)
-    with (OUT / "xai_explanations.jsonl").open("w", encoding="utf-8") as f:
+    with (OUT / output_filename).open("w", encoding="utf-8") as f:
         for r in records:
          f.write(json.dumps(r, ensure_ascii=False, default=jsonable) + "\n")
-    print(f"Écrit {len(records)} cas dans {OUT / 'xai_explanations.jsonl'}")
+    print(f"Écrit {len(records)} cas dans {OUT / output_filename}")
 if __name__ == "__main__": main()
