@@ -218,3 +218,16 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+.venv-legacy/
+
+# Local editor and macOS files
+.vscode/
+.DS_Store
+
+# Local LLM cache
+outputs/llm_cache_v2/
+
+# Additional local environment files
+.env.*
+!.env.example

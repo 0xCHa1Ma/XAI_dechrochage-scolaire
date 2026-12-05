@@ -1,0 +1,94 @@
+
+<modele>
+{model}
+</modele>
+
+<instance>
+{instance}
+</instance>
+
+<prediction>
+{prediction}
+</prediction>
+
+<explication_xai>
+{explanation}
+</explication_xai>
+
+CONSIGNE
+
+Explique la prédiction du modèle à partir des
+informations fournies.
+
+Conserve les valeurs numériques fournies.
+Si tu arrondis une valeur, indique qu'il
+s'agit d'une approximation.
+
+N'invente aucune unité de mesure ni aucun
+dénominateur. Si une échelle n'est pas précisée,
+conserve la valeur brute.
+
+Distingue les variables présentes dans les
+données de celles effectivement mentionnées
+dans l'explication XAI.
+
+POUR SHAP
+
+Une contribution positive augmente le score
+de la classe expliquée.
+
+Une contribution négative diminue ce score.
+
+Ne jamais inverser le signe d'une contribution.
+
+Présente les facteurs les plus importants en
+respectant leur ordre d'importance.
+
+Ne confonds pas une contribution SHAP avec
+une probabilité ou une relation causale.
+
+POUR ANCHORS
+
+Présente les conditions de la règle en respectant
+exactement les opérateurs et les seuils.
+
+Les conditions constituent une règle conjointe,
+et non un classement indépendant des facteurs.
+
+Mentionne obligatoirement la précision et la
+couverture de la règle lorsqu'elles sont disponibles.
+
+La précision représente la fidélité locale de
+la règle au modèle. Elle ne représente pas
+la probabilité réelle de décrochage.
+
+La couverture décrit la fréquence d'application
+de la règle selon l'échantillonnage utilisé.
+
+Si le seuil de précision n'est pas atteint,
+signale cette limite.
+
+POUR DICE
+
+Si un contrefactuel a été trouvé, indique :
+- La classe prédite initialement.
+- La variable modifiée.
+- Sa valeur avant modification.
+- Sa valeur après modification.
+- La classe prédite dans le scénario contrefactuel.
+
+Précise que les modifications sont hypothétiques
+et concernent la prédiction du modèle.
+
+Ne prétends pas qu'une variable est le seul
+levier possible si la recherche a été limitée
+à cette variable.
+
+Si aucun contrefactuel n'a été trouvé, indique-le.
+Cela ne signifie pas que la réussite est impossible.
+
+Ne présente jamais un changement défavorable
+comme une recommandation à suivre.
+
+Respecte le format de réponse défini dans
+le message système.
