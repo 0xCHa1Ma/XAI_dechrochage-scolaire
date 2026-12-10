@@ -1,0 +1,16 @@
+﻿instance_id,true_class,predicted_class,confidence,case_type,selection_reason
+test_0108,Dropout,Graduate,0.4902988413759421,wrong_uncertain,Étudier une erreur accompagnée d'incertitude.
+test_1314,Enrolled,Graduate,0.6069115224563918,wrong_confident,"Étudier une erreur malgré une confiance d'au moins 0,6."
+test_1454,Enrolled,Enrolled,0.6061400206629326,correct_confident,Étudier une prédiction correcte relativement affirmée.
+test_1856,Graduate,Graduate,0.41136476886086853,correct_uncertain,Étudier une prédiction correcte malgré l'incertitude.
+test_2020,Dropout,Dropout,0.8084717921297382,correct_confident,Étudier une prédiction correcte relativement affirmée.
+test_2396,Dropout,Dropout,0.7283313197605865,correct_confident,Étudier une prédiction correcte relativement affirmée.
+test_2678,Enrolled,Dropout,0.6135231579483245,wrong_confident,"Étudier une erreur malgré une confiance d'au moins 0,6."
+test_2801,Dropout,Dropout,0.5586553966042827,correct_uncertain,Étudier une prédiction correcte malgré l'incertitude.
+test_3240,Enrolled,Enrolled,0.49395759289923064,correct_uncertain,Étudier une prédiction correcte malgré l'incertitude.
+test_3528,Dropout,Enrolled,0.5541188822148679,wrong_uncertain,Étudier une erreur accompagnée d'incertitude.
+test_3944,Dropout,Dropout,0.7636374373588539,correct_confident,Étudier une prédiction correcte relativement affirmée.
+test_3954,Dropout,Enrolled,0.5594589757153301,wrong_uncertain,Étudier une erreur accompagnée d'incertitude.
+test_4014,Graduate,Graduate,0.8370902661094548,correct_confident,Étudier une prédiction correcte relativement affirmée.
+test_4189,Graduate,Graduate,0.48266871550301815,correct_uncertain,Étudier une prédiction correcte malgré l'incertitude.
+test_4310,Graduate,Graduate,0.6745406692160282,correct_confident,Étudier une prédiction correcte relativement affirmée.

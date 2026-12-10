@@ -1,0 +1,72 @@
+{
+  "stage": "anchor_inputs_validated_no_rules_computed",
+  "sha256": {
+    "outputs/model.joblib": "cdc7d189b659a351b9e98918e9347678142682c5631828b20b4b6ee8b1013d9b",
+    "data/data.csv": "19737f02127e85ef29af536e46888a7721b6c530c3e1c6aedfbb09109c030a71",
+    "src/data_pipeline.py": "a237f2fbd45a3734fecadf0ca8a12995ebd5f8abbefcd5e6c49f63f5621097e6",
+    "src/audit_test_instances.py": "d42e5b1045f311aa6a9ce048c350f0cd778a8e10d74ebe2c2c679af25badac30",
+    "src/select_instances_v6.py": "4579a5de58903e5eb18a83ac52490af39aa0d576ae1073b3f8367f6a0923d350",
+    "outputs/selected_instances.csv": "b1c01868e2ed5f4a3bf057997b2958fd4d22989e01d740bcdec8bf24898ed3b8",
+    "outputs/debug_instances.csv": "a6dff685302dd6345c5d0b346d8ce621e8bbaeb16f59d8d687880feab4153056",
+    "outputs/selection_justification_v6.csv": "135e008d9a11771b5c256e1a3523e7a6cea3a536c227b17b41b81b41c6868b08",
+    "src/anchor_inputs_v6.py": "38cb4d50757fa7e7584981a8726c0be1a2a5f4b124226a1dcc5f82050139e27c",
+    "src/present_instances_v6.py": "605807dc87fd2df3af39a379275bb1da62f4fd6fd43b92309f8dd9db0aa77c37",
+    "data/data_dictionary.csv": "618b94482ced07619d4ccf54ad0f238bdf74ee815fdda1322ce52811feb32f72"
+  },
+  "versions": {
+    "numpy": "1.26.4",
+    "pandas": "1.5.3",
+    "scikit-learn": "1.1.3",
+    "alibi": "0.9.6"
+  },
+  "checks": {
+    "train": {
+      "rows": 3096,
+      "predictions_changed": 0,
+      "max_probability_difference": 0.0
+    },
+    "cas": {
+      "rows": 18,
+      "predictions_changed": 0,
+      "max_probability_difference": 0.0
+    }
+  },
+  "reference_size": 3096,
+  "categorical_features": [
+    "Marital status",
+    "Application mode",
+    "Application order",
+    "Course",
+    "Daytime/evening attendance",
+    "Previous qualification",
+    "Nacionality",
+    "Mother's qualification",
+    "Father's qualification",
+    "Mother's occupation",
+    "Father's occupation",
+    "Displaced",
+    "Educational special needs",
+    "Debtor",
+    "Tuition fees up to date",
+    "Gender",
+    "Scholarship holder",
+    "International"
+  ],
+  "disc_perc": [
+    25,
+    50,
+    75
+  ],
+  "novel_categories": [
+    {
+      "variable": "Father's occupation",
+      "value": 134.0,
+      "decoded_value": "techniciens intermédiaires des services juridiques, sociaux, sportifs, culturels et similaires [code 134]",
+      "training_count": 0,
+      "instance_ids": [
+        "test_2678"
+      ]
+    }
+  ],
+  "note": "Vocabulaire étendu aux codes documentés des cas ; aucune ligne de test ajoutée à la référence."
+}

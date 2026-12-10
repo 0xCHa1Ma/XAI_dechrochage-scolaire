@@ -1,0 +1,2168 @@
+{
+  "stage": "dice_inputs_and_financial_domain_audited_no_dice_generation",
+  "sha256": {
+    "outputs/model.joblib": "cdc7d189b659a351b9e98918e9347678142682c5631828b20b4b6ee8b1013d9b",
+    "data/data.csv": "19737f02127e85ef29af536e46888a7721b6c530c3e1c6aedfbb09109c030a71",
+    "src/data_pipeline.py": "a237f2fbd45a3734fecadf0ca8a12995ebd5f8abbefcd5e6c49f63f5621097e6",
+    "src/audit_test_instances.py": "d42e5b1045f311aa6a9ce048c350f0cd778a8e10d74ebe2c2c679af25badac30",
+    "src/select_instances_v6.py": "4579a5de58903e5eb18a83ac52490af39aa0d576ae1073b3f8367f6a0923d350",
+    "outputs/selected_instances.csv": "b1c01868e2ed5f4a3bf057997b2958fd4d22989e01d740bcdec8bf24898ed3b8",
+    "outputs/debug_instances.csv": "a6dff685302dd6345c5d0b346d8ce621e8bbaeb16f59d8d687880feab4153056",
+    "outputs/selection_justification_v6.csv": "135e008d9a11771b5c256e1a3523e7a6cea3a536c227b17b41b81b41c6868b08",
+    "src/dice_inputs_v6.py": "d2af2c1d787a9f8d1917e6f5dd8780ee5a5957c2f24f3ec6b0b6dc5c9c745360",
+    "src/anchor_inputs_v6.py": "38cb4d50757fa7e7584981a8726c0be1a2a5f4b124226a1dcc5f82050139e27c",
+    "src/present_instances_v6.py": "605807dc87fd2df3af39a379275bb1da62f4fd6fd43b92309f8dd9db0aa77c37",
+    "data/data_dictionary.csv": "618b94482ced07619d4ccf54ad0f238bdf74ee815fdda1322ce52811feb32f72",
+    "outputs/domain_theory.csv": "cd8043c9e2012a706220d551b573d394f7acebeae0b8ad89c5d18dcff028545d",
+    "outputs/selection_audit_v6.json": "7060bf9792b0a7eaa7c277fb1aea10a2d4430432b0d79816f93304a0b14f6235"
+  },
+  "policy_sha256": "24d70edcf769e98bd4b09d179084aaf0fabd0a0a3ed50a79ae0ebd5d597eb797",
+  "versions": {
+    "numpy": "1.26.4",
+    "pandas": "1.5.3",
+    "scikit-learn": "1.1.3",
+    "joblib": "1.4.2",
+    "dice-ml": "0.11"
+  },
+  "run_id": "3cd1bcb4001d128135cbd8f89aff7ba6483e8203d70b8f05ce2e9bf581f7caad",
+  "policy": {
+    "version": "v6_financial_conditional",
+    "prediction_time": "Après le premier semestre.",
+    "scope": "Contraste financier hypothétique ; les 28 autres variables sont fixes.",
+    "conditional_actionable_features": [
+      "Tuition fees up to date",
+      "Debtor"
+    ],
+    "towards_Graduate": {
+      "Tuition fees up to date": "0 vers 1",
+      "Debtor": "1 vers 0"
+    },
+    "towards_Dropout": {
+      "Tuition fees up to date": "1 vers 0",
+      "Debtor": "0 vers 1"
+    },
+    "assumptions": [
+      "Régler les frais ou une dette nécessite des ressources, une aide ou un accord administratif.",
+      "La disponibilité individuelle de ces moyens n'est pas établie par le jeu de données.",
+      "Frais à jour et absence de dette sont deux indicateurs distincts.",
+      "Les résultats du semestre terminé et les informations historiques restent fixes.",
+      "Bourse, filière, horaires et logement restent fixes : leurs conditions de modification ne sont pas documentées.",
+      "La cible Dropout imposée pour une prédiction Graduate est un contraste défavorable, pas un conseil.",
+      "Un changement de prédiction ne démontre pas un effet causal sur la réussite réelle.",
+      "Une absence de solution concerne uniquement ce scénario financier restreint."
+    ]
+  },
+  "checks": {
+    "train": {
+      "rows": 3096,
+      "predictions_changed": 0,
+      "max_probability_difference": 0.0,
+      "raw_values_preserved": true
+    },
+    "cas": {
+      "rows": 18,
+      "predictions_changed": 0,
+      "max_probability_difference": 0.0,
+      "raw_values_preserved": true
+    }
+  },
+  "class_encoding": {
+    "Dropout": 0,
+    "Enrolled": 1,
+    "Graduate": 2
+  },
+  "reference_size": 3096,
+  "metadata_features": {
+    "Marital status": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6"
+    ],
+    "Application mode": [
+      "1",
+      "2",
+      "5",
+      "7",
+      "10",
+      "15",
+      "16",
+      "17",
+      "18",
+      "26",
+      "27",
+      "39",
+      "42",
+      "43",
+      "44",
+      "51",
+      "53",
+      "57"
+    ],
+    "Application order": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "9"
+    ],
+    "Course": [
+      "33",
+      "171",
+      "8014",
+      "9003",
+      "9070",
+      "9085",
+      "9119",
+      "9130",
+      "9147",
+      "9238",
+      "9254",
+      "9500",
+      "9556",
+      "9670",
+      "9773",
+      "9853",
+      "9991"
+    ],
+    "Daytime/evening attendance": [
+      "0",
+      "1"
+    ],
+    "Previous qualification": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "9",
+      "10",
+      "12",
+      "14",
+      "15",
+      "19",
+      "38",
+      "39",
+      "40",
+      "42",
+      "43"
+    ],
+    "Previous qualification (grade)": [
+      95.0,
+      190.0
+    ],
+    "Nacionality": [
+      "1",
+      "2",
+      "6",
+      "11",
+      "13",
+      "14",
+      "21",
+      "22",
+      "24",
+      "26",
+      "41",
+      "62",
+      "100",
+      "101",
+      "103",
+      "105",
+      "108"
+    ],
+    "Mother's qualification": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "9",
+      "10",
+      "11",
+      "12",
+      "14",
+      "18",
+      "19",
+      "22",
+      "26",
+      "29",
+      "30",
+      "34",
+      "35",
+      "36",
+      "37",
+      "38",
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44"
+    ],
+    "Father's qualification": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "9",
+      "10",
+      "11",
+      "12",
+      "14",
+      "18",
+      "19",
+      "20",
+      "22",
+      "25",
+      "26",
+      "27",
+      "29",
+      "30",
+      "31",
+      "34",
+      "35",
+      "36",
+      "37",
+      "38",
+      "39",
+      "40",
+      "41",
+      "42",
+      "43",
+      "44"
+    ],
+    "Mother's occupation": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "90",
+      "99",
+      "122",
+      "123",
+      "131",
+      "132",
+      "134",
+      "141",
+      "143",
+      "144",
+      "151",
+      "152",
+      "153",
+      "171",
+      "173",
+      "175",
+      "191",
+      "192",
+      "193",
+      "194"
+    ],
+    "Father's occupation": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "10",
+      "90",
+      "99",
+      "101",
+      "102",
+      "103",
+      "112",
+      "122",
+      "123",
+      "131",
+      "134",
+      "135",
+      "141",
+      "143",
+      "144",
+      "151",
+      "152",
+      "153",
+      "154",
+      "161",
+      "163",
+      "171",
+      "172",
+      "175",
+      "181",
+      "182",
+      "183",
+      "192",
+      "193",
+      "194",
+      "195"
+    ],
+    "Admission grade": [
+      95.0,
+      190.0
+    ],
+    "Displaced": [
+      "0",
+      "1"
+    ],
+    "Educational special needs": [
+      "0",
+      "1"
+    ],
+    "Debtor": [
+      "0",
+      "1"
+    ],
+    "Tuition fees up to date": [
+      "0",
+      "1"
+    ],
+    "Gender": [
+      "0",
+      "1"
+    ],
+    "Scholarship holder": [
+      "0",
+      "1"
+    ],
+    "Age at enrollment": [
+      17.0,
+      70.0
+    ],
+    "International": [
+      "0",
+      "1"
+    ],
+    "Curricular units 1st sem (credited)": [
+      0.0,
+      20.0
+    ],
+    "Curricular units 1st sem (enrolled)": [
+      0.0,
+      26.0
+    ],
+    "Curricular units 1st sem (evaluations)": [
+      0.0,
+      45.0
+    ],
+    "Curricular units 1st sem (approved)": [
+      0.0,
+      26.0
+    ],
+    "Curricular units 1st sem (grade)": [
+      0.0,
+      18.875
+    ],
+    "Curricular units 1st sem (without evaluations)": [
+      0.0,
+      12.0
+    ],
+    "Unemployment rate": [
+      7.6,
+      16.2
+    ],
+    "Inflation rate": [
+      -0.8,
+      3.7
+    ],
+    "GDP": [
+      -4.06,
+      3.51
+    ]
+  },
+  "numerical_types": {
+    "Previous qualification (grade)": [
+      "float",
+      17
+    ],
+    "Admission grade": [
+      "float",
+      17
+    ],
+    "Age at enrollment": "int",
+    "Curricular units 1st sem (credited)": "int",
+    "Curricular units 1st sem (enrolled)": "int",
+    "Curricular units 1st sem (evaluations)": "int",
+    "Curricular units 1st sem (approved)": "int",
+    "Curricular units 1st sem (grade)": [
+      "float",
+      17
+    ],
+    "Curricular units 1st sem (without evaluations)": "int",
+    "Unemployment rate": [
+      "float",
+      17
+    ],
+    "Inflation rate": [
+      "float",
+      17
+    ],
+    "GDP": [
+      "float",
+      17
+    ]
+  },
+  "novel_categories": [
+    {
+      "variable": "Father's occupation",
+      "value": 134.0,
+      "decoded_value": "techniciens intermédiaires des services juridiques, sociaux, sportifs, culturels et similaires [code 134]",
+      "training_count": 0,
+      "instance_ids": [
+        "test_2678"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "instance_id": "test_0108",
+      "campaign": "final",
+      "original_prediction": "Graduate",
+      "target_class": "Dropout",
+      "target_code": 0,
+      "features_to_vary": [
+        "Tuition fees up to date",
+        "Debtor"
+      ],
+      "permitted_values": {
+        "Tuition fees up to date": [
+          1,
+          0
+        ],
+        "Debtor": [
+          0,
+          1
+        ]
+      },
+      "features_held_fixed": [
+        "Marital status",
+        "Application mode",
+        "Application order",
+        "Course",
+        "Daytime/evening attendance",
+        "Previous qualification",
+        "Previous qualification (grade)",
+        "Nacionality",
+        "Mother's qualification",
+        "Father's qualification",
+        "Mother's occupation",
+        "Father's occupation",
+        "Admission grade",
+        "Displaced",
+        "Educational special needs",
+        "Gender",
+        "Scholarship holder",
+        "Age at enrollment",
+        "International",
+        "Curricular units 1st sem (credited)",
+        "Curricular units 1st sem (enrolled)",
+        "Curricular units 1st sem (evaluations)",
+        "Curricular units 1st sem (approved)",
+        "Curricular units 1st sem (grade)",
+        "Curricular units 1st sem (without evaluations)",
+        "Unemployment rate",
+        "Inflation rate",
+        "GDP"
+      ],
+      "finite_domain_audit": {
+        "exhaustive_in_declared_domain": true,
+        "configurations_checked": 4,
+        "target_reachable": true,
+        "minimum_changed_features_if_reachable": 1,
+        "configurations": [
+          {
+            "values": {
+              "Tuition fees up to date": 1,
+              "Debtor": 0
+            },
+            "changed_features": [],
+            "prediction": "Graduate",
+            "probabilities": {
+              "Dropout": 0.12347941834490882,
+              "Enrolled": 0.3862217402791492,
+              "Graduate": 0.4902988413759421
+            },
+            "reaches_target": false
+          },
+          {
+            "values": {
+              "Tuition fees up to date": 1,
+              "Debtor": 1
+            },
+            "changed_features": [
+              "Debtor"
+            ],
+            "prediction": "Graduate",
+            "probabilities": {
+              "Dropout": 0.22543149277066163,
+              "Enrolled": 0.3746794652209099,
+              "Graduate": 0.3998890420084285
+            },
+            "reaches_target": false
+          },
+          {
+            "values": {
+              "Tuition fees up to date": 0,
+              "Debtor": 0
+            },
+            "changed_features": [
+              "Tuition fees up to date"
+            ],
+            "prediction": "Dropout",
+            "probabilities": {
+              "Dropout": 0.3649900937750436,
+              "Enrolled": 0.29128353293487197,
+              "Graduate": 0.3437263732900845
+            },
+            "reaches_target": true
+          },
+          {
+            "values": {
+              "Tuition fees up to date": 0,
+              "Debtor": 1
+            },
+            "changed_features": [
+              "Tuition fees up to date",
+              "Debtor"
+            ],
+            "prediction": "Dropout",
+            "probabilities": {
+              "Dropout": 0.45617576335110277,
+              "Enrolled": 0.28486620657149453,
+              "Graduate": 0.25895803007740237
+            },
+            "reaches_target": true
+          }
+        ]
+      }
+    },
+    {
+      "instance_id": "test_1314",
+      "campaign": "final",
+      "original_prediction": "Graduate",
+      "target_class": "Dropout",
+      "target_code": 0,
+      "features_to_vary": [
+        "Tuition fees up to date",
+        "Debtor"
+      ],
+      "permitted_values": {
+        "Tuition fees up to date": [
+          1,
+          0
+        ],
+        "Debtor": [
+          0,
+          1
+        ]
+      },
+      "features_held_fixed": [
+        "Marital status",
+        "Application mode",
+        "Application order",
+        "Course",
+        "Daytime/evening attendance",
+        "Previous qualification",
+        "Previous qualification (grade)",
+        "Nacionality",
+        "Mother's qualification",
+        "Father's qualification",
+        "Mother's occupation",
+        "Father's occupation",
+        "Admission grade",
+        "Displaced",
+        "Educational special needs",
+        "Gender",
+        "Scholarship holder",
+        "Age at enrollment",
+        "International",
+        "Curricular units 1st sem (credited)",
+        "Curricular units 1st sem (enrolled)",
+        "Curricular units 1st sem (evaluations)",
+        "Curricular units 1st sem (approved)",
+        "Curricular units 1st sem (grade)",
+        "Curricular units 1st sem (without evaluations)",
+        "Unemployment rate",
+        "Inflation rate",
+        "GDP"
+      ],
+      "finite_domain_audit": {
+        "exhaustive_in_declared_domain": true,
+        "configurations_checked": 4,
+        "target_reachable": true,
+        "minimum_changed_features_if_reachable": 2,
+        "configurations": [
+          {
+            "values": {
+              "Tuition fees up to date": 1,
+              "Debtor": 0
+            },
+            "changed_features": [],
+            "prediction": "Graduate",
+            "probabilities": {
+              "Dropout": 0.12523877208104814,
+              "Enrolled": 0.2678497054625601,
+              "Graduate": 0.6069115224563918
+            },
+            "reaches_target": false
+          },
+          {
+            "values": {
+              "Tuition fees up to date": 1,
+              "Debtor": 1
+            },
+            "changed_features": [
+              "Debtor"
+            ],
+            "prediction": "Graduate",
+            "probabilities": {
+              "Dropout": 0.2650206843592585,
+              "Enrolled": 0.25339823214065565,
+              "Graduate": 0.4815810835000859
+            },
+            "reaches_target": false
+          },
+          {
+            "values": {
+              "Tuition fees up to date": 0,
+              "Debtor": 0
+            },
+            "changed_features": [
+              "Tuition fees up to date"
+            ],
+            "prediction": "Graduate",
+            "probabilities": {
+              "Dropout": 0.35233821712922814,
+              "Enrolled": 0.21156510530810177,
+              "Graduate": 0.43609667756267
+            },
+            "reaches_target": false
+          },
+          {
+            "values": {
+              "Tuition fees up to date": 0,
+              "Debtor": 1
+            },
+            "changed_features": [
+              "Tuition fees up to date",
+              "Debtor"
+            ],
+            "prediction": "Dropout",
+            "probabilities": {
+              "Dropout": 0.44326054195447356,
+              "Enrolled": 0.2100978939966402,
+              "Graduate": 0.34664156404888613
+            },
+            "reaches_target": true
+          }
+        ]
+      }
+    },
+    {
+      "instance_id": "test_1454",
+      "campaign": "final",
+      "original_prediction": "Enrolled",
+      "target_class": "Graduate",
+      "target_code": 2,
+      "features_to_vary": [],
+      "permitted_values": {
+        "Tuition fees up to date": [
+          1
+        ],
+        "Debtor": [
+          0
+        ]
+      },
+      "features_held_fixed": [
+        "Marital status",
+        "Application mode",
+        "Application order",
+        "Course",
+        "Daytime/evening attendance",
+        "Previous qualification",
+        "Previous qualification (grade)",
+        "Nacionality",
+        "Mother's qualification",
+        "Father's qualification",
+        "Mother's occupation",
+        "Father's occupation",
+        "Admission grade",
+        "Displaced",
+        "Educational special needs",
+        "Debtor",
+        "Tuition fees up to date",
+        "Gender",
+        "Scholarship holder",
+        "Age at enrollment",
+        "International",
+        "Curricular units 1st sem (credited)",
+        "Curricular units 1st sem (enrolled)",
+        "Curricular units 1st sem (evaluations)",
+        "Curricular units 1st sem (approved)",
+        "Curricular units 1st sem (grade)",
+        "Curricular units 1st sem (without evaluations)",
+        "Unemployment rate",
+        "Inflation rate",
+        "GDP"
+      ],
+      "finite_domain_audit": {
+        "exhaustive_in_declared_domain": true,
+        "configurations_checked": 1,
+        "target_reachable": false,
+        "minimum_changed_features_if_reachable": null,
+        "configurations": [
+          {
+            "values": {
+              "Tuition fees up to date": 1,
+              "Debtor": 0
+            },
+            "changed_features": [],
+            "prediction": "Enrolled",
+            "probabilities": {
+              "Dropout": 0.23767071599001333,
+              "Enrolled": 0.6061400206629326,
+              "Graduate": 0.15618926334705438
+            },
+            "reaches_target": false
+          }
+        ]
+      }
+    },
+    {
+      "instance_id": "test_1856",
+      "campaign": "final",
+      "original_prediction": "Graduate",
+      "target_class": "Dropout",
+      "target_code": 0,
+      "features_to_vary": [],
+      "permitted_values": {
+        "Tuition fees up to date": [
+          0
+        ],
+        "Debtor": [
+          1
+        ]
+      },
+      "features_held_fixed": [
+        "Marital status",
+        "Application mode",
+        "Application order",
+        "Course",
+        "Daytime/evening attendance",
+        "Previous qualification",
+        "Previous qualification (grade)",
+        "Nacionality",
+        "Mother's qualification",
+        "Father's qualification",
+        "Mother's occupation",
+        "Father's occupation",
+        "Admission grade",
+        "Displaced",
+        "Educational special needs",
+        "Debtor",
+        "Tuition fees up to date",
+        "Gender",
+        "Scholarship holder",
+        "Age at enrollment",
+        "International",
+        "Curricular units 1st sem (credited)",
+        "Curricular units 1st sem (enrolled)",
+        "Curricular units 1st sem (evaluations)",
+        "Curricular units 1st sem (approved)",
+        "Curricular units 1st sem (grade)",
+        "Curricular units 1st sem (without evaluations)",
+        "Unemployment rate",
+        "Inflation rate",
+        "GDP"
+      ],
+      "finite_domain_audit": {
+        "exhaustive_in_declared_domain": true,
+        "configurations_checked": 1,
+        "target_reachable": false,
+        "minimum_changed_features_if_reachable": null,
+        "configurations": [
+          {
+            "values": {
+              "Tuition fees up to date": 0,
+              "Debtor": 1
+            },
+            "changed_features": [],
+            "prediction": "Graduate",
+            "probabilities": {
+              "Dropout": 0.38000589351466174,
+              "Enrolled": 0.20862933762446975,
+              "Graduate": 0.41136476886086853
+            },
+            "reaches_target": false
+          }
+        ]
+      }
+    },
+    {
+      "instance_id": "test_2020",
+      "campaign": "final",
+      "original_prediction": "Dropout",
+      "target_class": "Graduate",
+      "target_code": 2,
+      "features_to_vary": [
+        "Tuition fees up to date"
+      ],
+      "permitted_values": {
+        "Tuition fees up to date": [
+          0,
+          1
+        ],
+        "Debtor": [
+          0
+        ]
+      },
+      "features_held_fixed": [
+        "Marital status",
+        "Application mode",
+        "Application order",
+        "Course",
+        "Daytime/evening attendance",
+        "Previous qualification",
+        "Previous qualification (grade)",
+        "Nacionality",
+        "Mother's qualification",
+        "Father's qualification",
+        "Mother's occupation",
+        "Father's occupation",
+        "Admission grade",
+        "Displaced",
+        "Educational special needs",
+        "Debtor",
+        "Gender",
+        "Scholarship holder",
+        "Age at enrollment",
+        "International",
+        "Curricular units 1st sem (credited)",
+        "Curricular units 1st sem (enrolled)",
+        "Curricular units 1st sem (evaluations)",
+        "Curricular units 1st sem (approved)",
+        "Curricular units 1st sem (grade)",
+        "Curricular units 1st sem (without evaluations)",
+        "Unemployment rate",
+        "Inflation rate",
+        "GDP"
+      ],
+      "finite_domain_audit": {
+        "exhaustive_in_declared_domain": true,
+        "configurations_checked": 2,
+        "target_reachable": false,
+        "minimum_changed_features_if_reachable": null,
+        "configurations": [
+          {
+            "values": {
+              "Tuition fees up to date": 0,
+              "Debtor": 0
+            },
+            "changed_features": [],
+            "prediction": "Dropout",
+            "probabilities": {
+              "Dropout": 0.8084717921297382,
+              "Enrolled": 0.13351278864964428,
+              "Graduate": 0.05801541922061798
+            },
+            "reaches_target": false
+          },
+          {
+            "values": {
+              "Tuition fees up to date": 1,
+              "Debtor": 0
+            },
+            "changed_features": [
+              "Tuition fees up to date"
+            ],
+            "prediction": "Dropout",
+            "probabilities": {
+              "Dropout": 0.6967256734599395,
+              "Enrolled": 0.2284803051207847,
+              "Graduate": 0.07479402141927592
+            },
+            "reaches_target": false
+          }
+        ]
+      }
+    },
+    {
+      "instance_id": "test_2396",
+      "campaign": "final",
+      "original_prediction": "Dropout",
+      "target_class": "Graduate",
+      "target_code": 2,
+      "features_to_vary": [],
+      "permitted_values": {
+        "Tuition fees up to date": [
+          1
+        ],
+        "Debtor": [
+          0
+        ]
+      },
+      "features_held_fixed": [
+        "Marital status",
+        "Application mode",
+        "Application order",
+        "Course",
+        "Daytime/evening attendance",
+        "Previous qualification",
+        "Previous qualification (grade)",
+        "Nacionality",
+        "Mother's qualification",
+        "Father's qualification",
+        "Mother's occupation",
+        "Father's occupation",
+        "Admission grade",
+        "Displaced",
+        "Educational special needs",
+        "Debtor",
+        "Tuition fees up to date",
+        "Gender",
+        "Scholarship holder",
+        "Age at enrollment",
+        "International",
+        "Curricular units 1st sem (credited)",
+        "Curricular units 1st sem (enrolled)",
+        "Curricular units 1st sem (evaluations)",
+        "Curricular units 1st sem (approved)",
+        "Curricular units 1st sem (grade)",
+        "Curricular units 1st sem (without evaluations)",
+        "Unemployment rate",
+        "Inflation rate",
+        "GDP"
+      ],
+      "finite_domain_audit": {
+        "exhaustive_in_declared_domain": true,
+        "configurations_checked": 1,
+        "target_reachable": false,
+        "minimum_changed_features_if_reachable": null,
+        "configurations": [
+          {
+            "values": {
+              "Tuition fees up to date": 1,
+              "Debtor": 0
+            },
+            "changed_features": [],
+            "prediction": "Dropout",
+            "probabilities": {
+              "Dropout": 0.7283313197605865,
+              "Enrolled": 0.20471784564254203,
+              "Graduate": 0.06695083459687148
+            },
+            "reaches_target": false
+          }
+        ]
+      }
+    },
+    {
+      "instance_id": "test_2678",
+      "campaign": "final",
+      "original_prediction": "Dropout",
+      "target_class": "Graduate",
+      "target_code": 2,
+      "features_to_vary": [
+        "Debtor"
+      ],
+      "permitted_values": {
+        "Tuition fees up to date": [
+          1
+        ],
+        "Debtor": [
+          1,
+          0
+        ]
+      },
+      "features_held_fixed": [
+        "Marital status",
+        "Application mode",
+        "Application order",
+        "Course",
+        "Daytime/evening attendance",
+        "Previous qualification",
+        "Previous qualification (grade)",
+        "Nacionality",
+        "Mother's qualification",
+        "Father's qualification",
+        "Mother's occupation",
+        "Father's occupation",
+        "Admission grade",
+        "Displaced",
+        "Educational special needs",
+        "Tuition fees up to date",
+        "Gender",
+        "Scholarship holder",
+        "Age at enrollment",
+        "International",
+        "Curricular units 1st sem (credited)",
+        "Curricular units 1st sem (enrolled)",
+        "Curricular units 1st sem (evaluations)",
+        "Curricular units 1st sem (approved)",
+        "Curricular units 1st sem (grade)",
+        "Curricular units 1st sem (without evaluations)",
+        "Unemployment rate",
+        "Inflation rate",
+        "GDP"
+      ],
+      "finite_domain_audit": {
+        "exhaustive_in_declared_domain": true,
+        "configurations_checked": 2,
+        "target_reachable": false,
+        "minimum_changed_features_if_reachable": null,
+        "configurations": [
+          {
+            "values": {
+              "Tuition fees up to date": 1,
+              "Debtor": 1
+            },
+            "changed_features": [],
+            "prediction": "Dropout",
+            "probabilities": {
+              "Dropout": 0.6135231579483245,
+              "Enrolled": 0.28369711176619244,
+              "Graduate": 0.10277973028548303
+            },
+            "reaches_target": false
+          },
+          {
+            "values": {
+              "Tuition fees up to date": 1,
+              "Debtor": 0
+            },
+            "changed_features": [
+              "Debtor"
+            ],
+            "prediction": "Dropout",
+            "probabilities": {
+              "Dropout": 0.6185883197766103,
+              "Enrolled": 0.2694432273702251,
+              "Graduate": 0.11196845285316451
+            },
+            "reaches_target": false
+          }
+        ]
+      }
+    },
+    {
+      "instance_id": "test_2801",
+      "campaign": "final",
+      "original_prediction": "Dropout",
+      "target_class": "Graduate",
+      "target_code": 2,
+      "features_to_vary": [],
+      "permitted_values": {
+        "Tuition fees up to date": [
+          1
+        ],
+        "Debtor": [
+          0
+        ]
+      },
+      "features_held_fixed": [
+        "Marital status",
+        "Application mode",
+        "Application order",
+        "Course",
+        "Daytime/evening attendance",
+        "Previous qualification",
+        "Previous qualification (grade)",
+        "Nacionality",
+        "Mother's qualification",
+        "Father's qualification",
+        "Mother's occupation",
+        "Father's occupation",
+        "Admission grade",
+        "Displaced",
+        "Educational special needs",
+        "Debtor",
+        "Tuition fees up to date",
+        "Gender",
+        "Scholarship holder",
+        "Age at enrollment",
+        "International",
+        "Curricular units 1st sem (credited)",
+        "Curricular units 1st sem (enrolled)",
+        "Curricular units 1st sem (evaluations)",
+        "Curricular units 1st sem (approved)",
+        "Curricular units 1st sem (grade)",
+        "Curricular units 1st sem (without evaluations)",
+        "Unemployment rate",
+        "Inflation rate",
+        "GDP"
+      ],
+      "finite_domain_audit": {
+        "exhaustive_in_declared_domain": true,
+        "configurations_checked": 1,
+        "target_reachable": false,
+        "minimum_changed_features_if_reachable": null,
+        "configurations": [
+          {
+            "values": {
+              "Tuition fees up to date": 1,
+              "Debtor": 0
+            },
+            "changed_features": [],
+            "prediction": "Dropout",
+            "probabilities": {
+              "Dropout": 0.5586553966042827,
+              "Enrolled": 0.30085652970687027,
+              "Graduate": 0.14048807368884733
+            },
+            "reaches_target": false
+          }
+        ]
+      }
+    },
+    {
+      "instance_id": "test_3240",
+      "campaign": "final",
+      "original_prediction": "Enrolled",
+      "target_class": "Graduate",
+      "target_code": 2,
+      "features_to_vary": [],
+      "permitted_values": {
+        "Tuition fees up to date": [
+          1
+        ],
+        "Debtor": [
+          0
+        ]
+      },
+      "features_held_fixed": [
+        "Marital status",
+        "Application mode",
+        "Application order",
+        "Course",
+        "Daytime/evening attendance",
+        "Previous qualification",
+        "Previous qualification (grade)",
+        "Nacionality",
+        "Mother's qualification",
+        "Father's qualification",
+        "Mother's occupation",
+        "Father's occupation",
+        "Admission grade",
+        "Displaced",
+        "Educational special needs",
+        "Debtor",
+        "Tuition fees up to date",
+        "Gender",
+        "Scholarship holder",
+        "Age at enrollment",
+        "International",
+        "Curricular units 1st sem (credited)",
+        "Curricular units 1st sem (enrolled)",
+        "Curricular units 1st sem (evaluations)",
+        "Curricular units 1st sem (approved)",
+        "Curricular units 1st sem (grade)",
+        "Curricular units 1st sem (without evaluations)",
+        "Unemployment rate",
+        "Inflation rate",
+        "GDP"
+      ],
+      "finite_domain_audit": {
+        "exhaustive_in_declared_domain": true,
+        "configurations_checked": 1,
+        "target_reachable": false,
+        "minimum_changed_features_if_reachable": null,
+        "configurations": [
+          {
+            "values": {
+              "Tuition fees up to date": 1,
+              "Debtor": 0
+            },
+            "changed_features": [],
+            "prediction": "Enrolled",
+            "probabilities": {
+              "Dropout": 0.40179321633430787,
+              "Enrolled": 0.49395759289923064,
+              "Graduate": 0.10424919076646132
+            },
+            "reaches_target": false
+          }
+        ]
+      }
+    },
+    {
+      "instance_id": "test_3528",
+      "campaign": "final",
+      "original_prediction": "Enrolled",
+      "target_class": "Graduate",
+      "target_code": 2,
+      "features_to_vary": [],
+      "permitted_values": {
+        "Tuition fees up to date": [
+          1
+        ],
+        "Debtor": [
+          0
+        ]
+      },
+      "features_held_fixed": [
+        "Marital status",
+        "Application mode",
+        "Application order",
+        "Course",
+        "Daytime/evening attendance",
+        "Previous qualification",
+        "Previous qualification (grade)",
+        "Nacionality",
+        "Mother's qualification",
+        "Father's qualification",
+        "Mother's occupation",
+        "Father's occupation",
+        "Admission grade",
+        "Displaced",
+        "Educational special needs",
+        "Debtor",
+        "Tuition fees up to date",
+        "Gender",
+        "Scholarship holder",
+        "Age at enrollment",
+        "International",
+        "Curricular units 1st sem (credited)",
+        "Curricular units 1st sem (enrolled)",
+        "Curricular units 1st sem (evaluations)",
+        "Curricular units 1st sem (approved)",
+        "Curricular units 1st sem (grade)",
+        "Curricular units 1st sem (without evaluations)",
+        "Unemployment rate",
+        "Inflation rate",
+        "GDP"
+      ],
+      "finite_domain_audit": {
+        "exhaustive_in_declared_domain": true,
+        "configurations_checked": 1,
+        "target_reachable": false,
+        "minimum_changed_features_if_reachable": null,
+        "configurations": [
+          {
+            "values": {
+              "Tuition fees up to date": 1,
+              "Debtor": 0
+            },
+            "changed_features": [],
+            "prediction": "Enrolled",
+            "probabilities": {
+              "Dropout": 0.26606773874719924,
+              "Enrolled": 0.5541188822148679,
+              "Graduate": 0.17981337903793274
+            },
+            "reaches_target": false
+          }
+        ]
+      }
+    },
+    {
+      "instance_id": "test_3944",
+      "campaign": "final",
+      "original_prediction": "Dropout",
+      "target_class": "Graduate",
+      "target_code": 2,
+      "features_to_vary": [
+        "Tuition fees up to date",
+        "Debtor"
+      ],
+      "permitted_values": {
+        "Tuition fees up to date": [
+          0,
+          1
+        ],
+        "Debtor": [
+          1,
+          0
+        ]
+      },
+      "features_held_fixed": [
+        "Marital status",
+        "Application mode",
+        "Application order",
+        "Course",
+        "Daytime/evening attendance",
+        "Previous qualification",
+        "Previous qualification (grade)",
+        "Nacionality",
+        "Mother's qualification",
+        "Father's qualification",
+        "Mother's occupation",
+        "Father's occupation",
+        "Admission grade",
+        "Displaced",
+        "Educational special needs",
+        "Gender",
+        "Scholarship holder",
+        "Age at enrollment",
+        "International",
+        "Curricular units 1st sem (credited)",
+        "Curricular units 1st sem (enrolled)",
+        "Curricular units 1st sem (evaluations)",
+        "Curricular units 1st sem (approved)",
+        "Curricular units 1st sem (grade)",
+        "Curricular units 1st sem (without evaluations)",
+        "Unemployment rate",
+        "Inflation rate",
+        "GDP"
+      ],
+      "finite_domain_audit": {
+        "exhaustive_in_declared_domain": true,
+        "configurations_checked": 4,
+        "target_reachable": false,
+        "minimum_changed_features_if_reachable": null,
+        "configurations": [
+          {
+            "values": {
+              "Tuition fees up to date": 0,
+              "Debtor": 1
+            },
+            "changed_features": [],
+            "prediction": "Dropout",
+            "probabilities": {
+              "Dropout": 0.7636374373588539,
+              "Enrolled": 0.1838198410524206,
+              "Graduate": 0.05254272158872515
+            },
+            "reaches_target": false
+          },
+          {
+            "values": {
+              "Tuition fees up to date": 0,
+              "Debtor": 0
+            },
+            "changed_features": [
+              "Debtor"
+            ],
+            "prediction": "Dropout",
+            "probabilities": {
+              "Dropout": 0.7533865387919034,
+              "Enrolled": 0.1798189640502238,
+              "Graduate": 0.06679449715787245
+            },
+            "reaches_target": false
+          },
+          {
+            "values": {
+              "Tuition fees up to date": 1,
+              "Debtor": 1
+            },
+            "changed_features": [
+              "Tuition fees up to date"
+            ],
+            "prediction": "Dropout",
+            "probabilities": {
+              "Dropout": 0.6849450812584683,
+              "Enrolled": 0.20733068653829856,
+              "Graduate": 0.10772423220323311
+            },
+            "reaches_target": false
+          },
+          {
+            "values": {
+              "Tuition fees up to date": 1,
+              "Debtor": 0
+            },
+            "changed_features": [
+              "Tuition fees up to date",
+              "Debtor"
+            ],
+            "prediction": "Dropout",
+            "probabilities": {
+              "Dropout": 0.6686547951570218,
+              "Enrolled": 0.20954605120410044,
+              "Graduate": 0.12179915363887782
+            },
+            "reaches_target": false
+          }
+        ]
+      }
+    },
+    {
+      "instance_id": "test_3954",
+      "campaign": "final",
+      "original_prediction": "Enrolled",
+      "target_class": "Graduate",
+      "target_code": 2,
+      "features_to_vary": [],
+      "permitted_values": {
+        "Tuition fees up to date": [
+          1
+        ],
+        "Debtor": [
+          0
+        ]
+      },
+      "features_held_fixed": [
+        "Marital status",
+        "Application mode",
+        "Application order",
+        "Course",
+        "Daytime/evening attendance",
+        "Previous qualification",
+        "Previous qualification (grade)",
+        "Nacionality",
+        "Mother's qualification",
+        "Father's qualification",
+        "Mother's occupation",
+        "Father's occupation",
+        "Admission grade",
+        "Displaced",
+        "Educational special needs",
+        "Debtor",
+        "Tuition fees up to date",
+        "Gender",
+        "Scholarship holder",
+        "Age at enrollment",
+        "International",
+        "Curricular units 1st sem (credited)",
+        "Curricular units 1st sem (enrolled)",
+        "Curricular units 1st sem (evaluations)",
+        "Curricular units 1st sem (approved)",
+        "Curricular units 1st sem (grade)",
+        "Curricular units 1st sem (without evaluations)",
+        "Unemployment rate",
+        "Inflation rate",
+        "GDP"
+      ],
+      "finite_domain_audit": {
+        "exhaustive_in_declared_domain": true,
+        "configurations_checked": 1,
+        "target_reachable": false,
+        "minimum_changed_features_if_reachable": null,
+        "configurations": [
+          {
+            "values": {
+              "Tuition fees up to date": 1,
+              "Debtor": 0
+            },
+            "changed_features": [],
+            "prediction": "Enrolled",
+            "probabilities": {
+              "Dropout": 0.2721283373655226,
+              "Enrolled": 0.5594589757153301,
+              "Graduate": 0.16841268691914701
+            },
+            "reaches_target": false
+          }
+        ]
+      }
+    },
+    {
+      "instance_id": "test_4014",
+      "campaign": "final",
+      "original_prediction": "Graduate",
+      "target_class": "Dropout",
+      "target_code": 0,
+      "features_to_vary": [
+        "Tuition fees up to date",
+        "Debtor"
+      ],
+      "permitted_values": {
+        "Tuition fees up to date": [
+          1,
+          0
+        ],
+        "Debtor": [
+          0,
+          1
+        ]
+      },
+      "features_held_fixed": [
+        "Marital status",
+        "Application mode",
+        "Application order",
+        "Course",
+        "Daytime/evening attendance",
+        "Previous qualification",
+        "Previous qualification (grade)",
+        "Nacionality",
+        "Mother's qualification",
+        "Father's qualification",
+        "Mother's occupation",
+        "Father's occupation",
+        "Admission grade",
+        "Displaced",
+        "Educational special needs",
+        "Gender",
+        "Scholarship holder",
+        "Age at enrollment",
+        "International",
+        "Curricular units 1st sem (credited)",
+        "Curricular units 1st sem (enrolled)",
+        "Curricular units 1st sem (evaluations)",
+        "Curricular units 1st sem (approved)",
+        "Curricular units 1st sem (grade)",
+        "Curricular units 1st sem (without evaluations)",
+        "Unemployment rate",
+        "Inflation rate",
+        "GDP"
+      ],
+      "finite_domain_audit": {
+        "exhaustive_in_declared_domain": true,
+        "configurations_checked": 4,
+        "target_reachable": false,
+        "minimum_changed_features_if_reachable": null,
+        "configurations": [
+          {
+            "values": {
+              "Tuition fees up to date": 1,
+              "Debtor": 0
+            },
+            "changed_features": [],
+            "prediction": "Graduate",
+            "probabilities": {
+              "Dropout": 0.05900033962866266,
+              "Enrolled": 0.10390939426188274,
+              "Graduate": 0.8370902661094548
+            },
+            "reaches_target": false
+          },
+          {
+            "values": {
+              "Tuition fees up to date": 1,
+              "Debtor": 1
+            },
+            "changed_features": [
+              "Debtor"
+            ],
+            "prediction": "Graduate",
+            "probabilities": {
+              "Dropout": 0.13793250632382126,
+              "Enrolled": 0.14350758067891195,
+              "Graduate": 0.7185599129972668
+            },
+            "reaches_target": false
+          },
+          {
+            "values": {
+              "Tuition fees up to date": 0,
+              "Debtor": 0
+            },
+            "changed_features": [
+              "Tuition fees up to date"
+            ],
+            "prediction": "Graduate",
+            "probabilities": {
+              "Dropout": 0.217657601196204,
+              "Enrolled": 0.1810943207124664,
+              "Graduate": 0.6012480780913295
+            },
+            "reaches_target": false
+          },
+          {
+            "values": {
+              "Tuition fees up to date": 0,
+              "Debtor": 1
+            },
+            "changed_features": [
+              "Tuition fees up to date",
+              "Debtor"
+            ],
+            "prediction": "Graduate",
+            "probabilities": {
+              "Dropout": 0.3079178985348063,
+              "Enrolled": 0.18906048032442124,
+              "Graduate": 0.5030216211407722
+            },
+            "reaches_target": false
+          }
+        ]
+      }
+    },
+    {
+      "instance_id": "test_4189",
+      "campaign": "final",
+      "original_prediction": "Graduate",
+      "target_class": "Dropout",
+      "target_code": 0,
+      "features_to_vary": [
+        "Tuition fees up to date",
+        "Debtor"
+      ],
+      "permitted_values": {
+        "Tuition fees up to date": [
+          1,
+          0
+        ],
+        "Debtor": [
+          0,
+          1
+        ]
+      },
+      "features_held_fixed": [
+        "Marital status",
+        "Application mode",
+        "Application order",
+        "Course",
+        "Daytime/evening attendance",
+        "Previous qualification",
+        "Previous qualification (grade)",
+        "Nacionality",
+        "Mother's qualification",
+        "Father's qualification",
+        "Mother's occupation",
+        "Father's occupation",
+        "Admission grade",
+        "Displaced",
+        "Educational special needs",
+        "Gender",
+        "Scholarship holder",
+        "Age at enrollment",
+        "International",
+        "Curricular units 1st sem (credited)",
+        "Curricular units 1st sem (enrolled)",
+        "Curricular units 1st sem (evaluations)",
+        "Curricular units 1st sem (approved)",
+        "Curricular units 1st sem (grade)",
+        "Curricular units 1st sem (without evaluations)",
+        "Unemployment rate",
+        "Inflation rate",
+        "GDP"
+      ],
+      "finite_domain_audit": {
+        "exhaustive_in_declared_domain": true,
+        "configurations_checked": 4,
+        "target_reachable": true,
+        "minimum_changed_features_if_reachable": 1,
+        "configurations": [
+          {
+            "values": {
+              "Tuition fees up to date": 1,
+              "Debtor": 0
+            },
+            "changed_features": [],
+            "prediction": "Graduate",
+            "probabilities": {
+              "Dropout": 0.23481334097093526,
+              "Enrolled": 0.28251794352604676,
+              "Graduate": 0.48266871550301815
+            },
+            "reaches_target": false
+          },
+          {
+            "values": {
+              "Tuition fees up to date": 1,
+              "Debtor": 1
+            },
+            "changed_features": [
+              "Debtor"
+            ],
+            "prediction": "Graduate",
+            "probabilities": {
+              "Dropout": 0.2877447278599181,
+              "Enrolled": 0.3176545635669197,
+              "Graduate": 0.3946007085731623
+            },
+            "reaches_target": false
+          },
+          {
+            "values": {
+              "Tuition fees up to date": 0,
+              "Debtor": 0
+            },
+            "changed_features": [
+              "Tuition fees up to date"
+            ],
+            "prediction": "Dropout",
+            "probabilities": {
+              "Dropout": 0.4868069339442503,
+              "Enrolled": 0.16512151012535198,
+              "Graduate": 0.34807155593039746
+            },
+            "reaches_target": true
+          },
+          {
+            "values": {
+              "Tuition fees up to date": 0,
+              "Debtor": 1
+            },
+            "changed_features": [
+              "Tuition fees up to date",
+              "Debtor"
+            ],
+            "prediction": "Dropout",
+            "probabilities": {
+              "Dropout": 0.5234064753083688,
+              "Enrolled": 0.19824281529172094,
+              "Graduate": 0.2783507093999101
+            },
+            "reaches_target": true
+          }
+        ]
+      }
+    },
+    {
+      "instance_id": "test_4310",
+      "campaign": "final",
+      "original_prediction": "Graduate",
+      "target_class": "Dropout",
+      "target_code": 0,
+      "features_to_vary": [
+        "Tuition fees up to date",
+        "Debtor"
+      ],
+      "permitted_values": {
+        "Tuition fees up to date": [
+          1,
+          0
+        ],
+        "Debtor": [
+          0,
+          1
+        ]
+      },
+      "features_held_fixed": [
+        "Marital status",
+        "Application mode",
+        "Application order",
+        "Course",
+        "Daytime/evening attendance",
+        "Previous qualification",
+        "Previous qualification (grade)",
+        "Nacionality",
+        "Mother's qualification",
+        "Father's qualification",
+        "Mother's occupation",
+        "Father's occupation",
+        "Admission grade",
+        "Displaced",
+        "Educational special needs",
+        "Gender",
+        "Scholarship holder",
+        "Age at enrollment",
+        "International",
+        "Curricular units 1st sem (credited)",
+        "Curricular units 1st sem (enrolled)",
+        "Curricular units 1st sem (evaluations)",
+        "Curricular units 1st sem (approved)",
+        "Curricular units 1st sem (grade)",
+        "Curricular units 1st sem (without evaluations)",
+        "Unemployment rate",
+        "Inflation rate",
+        "GDP"
+      ],
+      "finite_domain_audit": {
+        "exhaustive_in_declared_domain": true,
+        "configurations_checked": 4,
+        "target_reachable": true,
+        "minimum_changed_features_if_reachable": 2,
+        "configurations": [
+          {
+            "values": {
+              "Tuition fees up to date": 1,
+              "Debtor": 0
+            },
+            "changed_features": [],
+            "prediction": "Graduate",
+            "probabilities": {
+              "Dropout": 0.14221153393809025,
+              "Enrolled": 0.18324779684588147,
+              "Graduate": 0.6745406692160282
+            },
+            "reaches_target": false
+          },
+          {
+            "values": {
+              "Tuition fees up to date": 1,
+              "Debtor": 1
+            },
+            "changed_features": [
+              "Debtor"
+            ],
+            "prediction": "Graduate",
+            "probabilities": {
+              "Dropout": 0.20365554710076125,
+              "Enrolled": 0.23572988477093965,
+              "Graduate": 0.5606145681282989
+            },
+            "reaches_target": false
+          },
+          {
+            "values": {
+              "Tuition fees up to date": 0,
+              "Debtor": 0
+            },
+            "changed_features": [
+              "Tuition fees up to date"
+            ],
+            "prediction": "Graduate",
+            "probabilities": {
+              "Dropout": 0.31941432359940863,
+              "Enrolled": 0.2415203610369932,
+              "Graduate": 0.43906531536359816
+            },
+            "reaches_target": false
+          },
+          {
+            "values": {
+              "Tuition fees up to date": 0,
+              "Debtor": 1
+            },
+            "changed_features": [
+              "Tuition fees up to date",
+              "Debtor"
+            ],
+            "prediction": "Dropout",
+            "probabilities": {
+              "Dropout": 0.37074859281660266,
+              "Enrolled": 0.2840594694225694,
+              "Graduate": 0.345191937760828
+            },
+            "reaches_target": true
+          }
+        ]
+      }
+    },
+    {
+      "instance_id": "test_0356",
+      "campaign": "debug",
+      "original_prediction": "Graduate",
+      "target_class": "Dropout",
+      "target_code": 0,
+      "features_to_vary": [
+        "Tuition fees up to date",
+        "Debtor"
+      ],
+      "permitted_values": {
+        "Tuition fees up to date": [
+          1,
+          0
+        ],
+        "Debtor": [
+          0,
+          1
+        ]
+      },
+      "features_held_fixed": [
+        "Marital status",
+        "Application mode",
+        "Application order",
+        "Course",
+        "Daytime/evening attendance",
+        "Previous qualification",
+        "Previous qualification (grade)",
+        "Nacionality",
+        "Mother's qualification",
+        "Father's qualification",
+        "Mother's occupation",
+        "Father's occupation",
+        "Admission grade",
+        "Displaced",
+        "Educational special needs",
+        "Gender",
+        "Scholarship holder",
+        "Age at enrollment",
+        "International",
+        "Curricular units 1st sem (credited)",
+        "Curricular units 1st sem (enrolled)",
+        "Curricular units 1st sem (evaluations)",
+        "Curricular units 1st sem (approved)",
+        "Curricular units 1st sem (grade)",
+        "Curricular units 1st sem (without evaluations)",
+        "Unemployment rate",
+        "Inflation rate",
+        "GDP"
+      ],
+      "finite_domain_audit": {
+        "exhaustive_in_declared_domain": true,
+        "configurations_checked": 4,
+        "target_reachable": true,
+        "minimum_changed_features_if_reachable": 1,
+        "configurations": [
+          {
+            "values": {
+              "Tuition fees up to date": 1,
+              "Debtor": 0
+            },
+            "changed_features": [],
+            "prediction": "Graduate",
+            "probabilities": {
+              "Dropout": 0.2631620290040222,
+              "Enrolled": 0.36688095107853597,
+              "Graduate": 0.3699570199174417
+            },
+            "reaches_target": false
+          },
+          {
+            "values": {
+              "Tuition fees up to date": 1,
+              "Debtor": 1
+            },
+            "changed_features": [
+              "Debtor"
+            ],
+            "prediction": "Dropout",
+            "probabilities": {
+              "Dropout": 0.3656840647887696,
+              "Enrolled": 0.31671185850935474,
+              "Graduate": 0.31760407670187535
+            },
+            "reaches_target": true
+          },
+          {
+            "values": {
+              "Tuition fees up to date": 0,
+              "Debtor": 0
+            },
+            "changed_features": [
+              "Tuition fees up to date"
+            ],
+            "prediction": "Dropout",
+            "probabilities": {
+              "Dropout": 0.5008570944657248,
+              "Enrolled": 0.25239943771268286,
+              "Graduate": 0.24674346782159212
+            },
+            "reaches_target": true
+          },
+          {
+            "values": {
+              "Tuition fees up to date": 0,
+              "Debtor": 1
+            },
+            "changed_features": [
+              "Tuition fees up to date",
+              "Debtor"
+            ],
+            "prediction": "Dropout",
+            "probabilities": {
+              "Dropout": 0.5692336403939019,
+              "Enrolled": 0.2165916292779345,
+              "Graduate": 0.21417473032816362
+            },
+            "reaches_target": true
+          }
+        ]
+      }
+    },
+    {
+      "instance_id": "test_1400",
+      "campaign": "debug",
+      "original_prediction": "Graduate",
+      "target_class": "Dropout",
+      "target_code": 0,
+      "features_to_vary": [
+        "Tuition fees up to date",
+        "Debtor"
+      ],
+      "permitted_values": {
+        "Tuition fees up to date": [
+          1,
+          0
+        ],
+        "Debtor": [
+          0,
+          1
+        ]
+      },
+      "features_held_fixed": [
+        "Marital status",
+        "Application mode",
+        "Application order",
+        "Course",
+        "Daytime/evening attendance",
+        "Previous qualification",
+        "Previous qualification (grade)",
+        "Nacionality",
+        "Mother's qualification",
+        "Father's qualification",
+        "Mother's occupation",
+        "Father's occupation",
+        "Admission grade",
+        "Displaced",
+        "Educational special needs",
+        "Gender",
+        "Scholarship holder",
+        "Age at enrollment",
+        "International",
+        "Curricular units 1st sem (credited)",
+        "Curricular units 1st sem (enrolled)",
+        "Curricular units 1st sem (evaluations)",
+        "Curricular units 1st sem (approved)",
+        "Curricular units 1st sem (grade)",
+        "Curricular units 1st sem (without evaluations)",
+        "Unemployment rate",
+        "Inflation rate",
+        "GDP"
+      ],
+      "finite_domain_audit": {
+        "exhaustive_in_declared_domain": true,
+        "configurations_checked": 4,
+        "target_reachable": true,
+        "minimum_changed_features_if_reachable": 1,
+        "configurations": [
+          {
+            "values": {
+              "Tuition fees up to date": 1,
+              "Debtor": 0
+            },
+            "changed_features": [],
+            "prediction": "Graduate",
+            "probabilities": {
+              "Dropout": 0.3770029334870252,
+              "Enrolled": 0.23619531101112679,
+              "Graduate": 0.38680175550184837
+            },
+            "reaches_target": false
+          },
+          {
+            "values": {
+              "Tuition fees up to date": 1,
+              "Debtor": 1
+            },
+            "changed_features": [
+              "Debtor"
+            ],
+            "prediction": "Dropout",
+            "probabilities": {
+              "Dropout": 0.4659523263681033,
+              "Enrolled": 0.23091966911294454,
+              "Graduate": 0.30312800451895233
+            },
+            "reaches_target": true
+          },
+          {
+            "values": {
+              "Tuition fees up to date": 0,
+              "Debtor": 0
+            },
+            "changed_features": [
+              "Tuition fees up to date"
+            ],
+            "prediction": "Dropout",
+            "probabilities": {
+              "Dropout": 0.5878571019902977,
+              "Enrolled": 0.15622198774095722,
+              "Graduate": 0.2559209102687452
+            },
+            "reaches_target": true
+          },
+          {
+            "values": {
+              "Tuition fees up to date": 0,
+              "Debtor": 1
+            },
+            "changed_features": [
+              "Tuition fees up to date",
+              "Debtor"
+            ],
+            "prediction": "Dropout",
+            "probabilities": {
+              "Dropout": 0.6505588733823277,
+              "Enrolled": 0.14961178327884547,
+              "Graduate": 0.19982934333882674
+            },
+            "reaches_target": true
+          }
+        ]
+      }
+    },
+    {
+      "instance_id": "test_2615",
+      "campaign": "debug",
+      "original_prediction": "Dropout",
+      "target_class": "Graduate",
+      "target_code": 2,
+      "features_to_vary": [
+        "Tuition fees up to date"
+      ],
+      "permitted_values": {
+        "Tuition fees up to date": [
+          0,
+          1
+        ],
+        "Debtor": [
+          0
+        ]
+      },
+      "features_held_fixed": [
+        "Marital status",
+        "Application mode",
+        "Application order",
+        "Course",
+        "Daytime/evening attendance",
+        "Previous qualification",
+        "Previous qualification (grade)",
+        "Nacionality",
+        "Mother's qualification",
+        "Father's qualification",
+        "Mother's occupation",
+        "Father's occupation",
+        "Admission grade",
+        "Displaced",
+        "Educational special needs",
+        "Debtor",
+        "Gender",
+        "Scholarship holder",
+        "Age at enrollment",
+        "International",
+        "Curricular units 1st sem (credited)",
+        "Curricular units 1st sem (enrolled)",
+        "Curricular units 1st sem (evaluations)",
+        "Curricular units 1st sem (approved)",
+        "Curricular units 1st sem (grade)",
+        "Curricular units 1st sem (without evaluations)",
+        "Unemployment rate",
+        "Inflation rate",
+        "GDP"
+      ],
+      "finite_domain_audit": {
+        "exhaustive_in_declared_domain": true,
+        "configurations_checked": 2,
+        "target_reachable": true,
+        "minimum_changed_features_if_reachable": 1,
+        "configurations": [
+          {
+            "values": {
+              "Tuition fees up to date": 0,
+              "Debtor": 0
+            },
+            "changed_features": [],
+            "prediction": "Dropout",
+            "probabilities": {
+              "Dropout": 0.3894842243777329,
+              "Enrolled": 0.38091897113871664,
+              "Graduate": 0.22959680448355027
+            },
+            "reaches_target": false
+          },
+          {
+            "values": {
+              "Tuition fees up to date": 1,
+              "Debtor": 0
+            },
+            "changed_features": [
+              "Tuition fees up to date"
+            ],
+            "prediction": "Graduate",
+            "probabilities": {
+              "Dropout": 0.25865023454593294,
+              "Enrolled": 0.36343044330205876,
+              "Graduate": 0.3779193221520082
+            },
+            "reaches_target": true
+          }
+        ]
+      }
+    }
+  ],
+  "dice_generation_attempted": false
+}

@@ -1,0 +1,39 @@
+{
+  "run_id": "4893d4a11d8fe0335ddaac1f35845fef316a1650c22738aeaf05843a0fc24bb5",
+  "sha256": {
+    "outputs/model.joblib": "cdc7d189b659a351b9e98918e9347678142682c5631828b20b4b6ee8b1013d9b",
+    "data/data.csv": "19737f02127e85ef29af536e46888a7721b6c530c3e1c6aedfbb09109c030a71",
+    "src/data_pipeline.py": "a237f2fbd45a3734fecadf0ca8a12995ebd5f8abbefcd5e6c49f63f5621097e6",
+    "src/audit_test_instances.py": "d42e5b1045f311aa6a9ce048c350f0cd778a8e10d74ebe2c2c679af25badac30",
+    "src/select_instances_v6.py": "4579a5de58903e5eb18a83ac52490af39aa0d576ae1073b3f8367f6a0923d350",
+    "outputs/selected_instances.csv": "b1c01868e2ed5f4a3bf057997b2958fd4d22989e01d740bcdec8bf24898ed3b8",
+    "outputs/debug_instances.csv": "a6dff685302dd6345c5d0b346d8ce621e8bbaeb16f59d8d687880feab4153056",
+    "outputs/selection_justification_v6.csv": "135e008d9a11771b5c256e1a3523e7a6cea3a536c227b17b41b81b41c6868b08",
+    "data/data_dictionary.csv": "618b94482ced07619d4ccf54ad0f238bdf74ee815fdda1322ce52811feb32f72",
+    "src/shap_v6.py": "e241985303d77a6b4e3963d2287fddd205511647d3e5e12124b3fe03d0ef5407",
+    "src/present_instances_v6.py": "605807dc87fd2df3af39a379275bb1da62f4fd6fd43b92309f8dd9db0aa77c37",
+    "outputs/selection_audit_v6.json": "7060bf9792b0a7eaa7c277fb1aea10a2d4430432b0d79816f93304a0b14f6235"
+  },
+  "versions": {
+    "numpy": "1.26.4",
+    "pandas": "1.5.3",
+    "scikit-learn": "1.1.3",
+    "scipy": "1.11.4",
+    "joblib": "1.4.2",
+    "shap": "0.46.0"
+  },
+  "feature_perturbation": "tree_path_dependent",
+  "model_output": "raw",
+  "output_scale": "probabilité de classe pour ce RandomForestClassifier",
+  "grouping": "Somme des contributions encodées par variable originale avant classement.",
+  "interpretation": "Décomposition additive du modèle ; aucune interprétation causale.",
+  "n_final": 15,
+  "n_debug": 3,
+  "n_original_features": 30,
+  "n_transformed_features": 228,
+  "max_all_class_additivity_error": 3.219646771412954e-15,
+  "outputs_sha256": {
+    "shap_v6.jsonl": "1d3b48202d0194cb0ca6f24ad368b9c5dcbb3bde40ca2709de9ddaa45af4e8bc",
+    "debug_shap_v6.jsonl": "3dd15eae1668bfb94fabd087fbecd94c0ec5c092d4e5c3170e3098faace16f67"
+  }
+}

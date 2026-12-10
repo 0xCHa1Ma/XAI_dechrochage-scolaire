@@ -1,9 +1,10 @@
 """XAI Lens — interface de recherche et parcours pédagogiques.
 
 Installation : placer ce fichier dans dashboard/app.py.
-Lecture locale uniquement ; ne charge ni modèle entraîné, ni clé API.
-Les réponses N3 sont celles du corpus v5, les FAQ sont déterministes et
-explicitement hors expérimentation. Aucun score d'évaluation n'est simulé.
+Application en lecture seule : aucune API LLM, aucune clé, aucun entraînement.
+Les réponses N3 proviennent uniquement des générations finales v6 réellement
+présentes ; les FAQ déterministes sont distinctes du protocole expérimental.
+L'évaluation du juge est affichée uniquement si le groupe la fournit.
 """
 from pathlib import Path
 from collections import Counter, defaultdict
@@ -23,7 +24,7 @@ import streamlit as st
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "outputs"
-VERSION = "v5"
+VERSION = "v6"
 PALETTE = ("#6C7EE1", "#92B9E3", "#FFC4A4", "#FBA2D0", "#C688EB")
 BLUE, SKY, PEACH, PINK, LILAC = PALETTE
 CLASSES = {"Dropout": "Abandon des études", "Enrolled": "Toujours inscrit", "Graduate": "Diplômé"}
@@ -141,20 +142,32 @@ def read_csv(path, issues):
 
 
 def build_index(records, ids):
-    expected = {(iid, m, l, p, g) for iid in ids for m in METHODS for l, p in CONFIGS for g in MODELS}
+    """Écarter les anciennes générations et les métadonnées incomplètes."""
+    expected = {(iid, m, l, p, g) for iid in ids for m in METHODS
+                for l, p in CONFIGS for g in MODELS}
     groups = defaultdict(list)
     invalid = 0
     for r in records:
         k = record_key(r)
-        if r.get("prompt_version") != VERSION or k not in expected or not isinstance(r.get("text"), str) or not r["text"].strip():
+        if (r.get("prompt_version") != VERSION
+                or r.get("campaign") != "final"
+                or k not in expected
+                or not isinstance(r.get("text"), str)
+                or not r["text"].strip()
+                or not isinstance(r.get("generation_id"), str)
+                or not r["generation_id"]
+                or not isinstance(r.get("prompt_sha256"), str)
+                or not re.fullmatch(r"[0-9a-f]{64}", r["prompt_sha256"])):
             invalid += 1
             continue
         groups[k].append(r)
     index, conflicts, duplicates = {}, 0, 0
     for k, entries in groups.items():
         duplicates += len(entries) - 1
-        # Même texte ET même provenance : conserver une seule ligne. Sinon ne pas choisir arbitrairement.
-        signatures = {(r["text"], r.get("generation_id"), r.get("model"), r.get("temperature"), r.get("provider")) for r in entries}
+        # Ne pas choisir arbitrairement entre des réponses ou des prompts différents.
+        signatures = {(r["text"], r["generation_id"], r["prompt_sha256"],
+                       r.get("model"), r.get("provider"), r.get("temperature"))
+                      for r in entries}
         if len(signatures) != 1:
             conflicts += 1
         else:
@@ -162,44 +175,101 @@ def build_index(records, ids):
     return expected, index, invalid, duplicates, conflicts
 
 
+def normalise_xai(rows, ids, instances, issues):
+    """Adapter UNIQUEMENT la structure XAI consolidée v6 à l'interface existante.
+
+    La vraie classe reste réservée à l'affichage du laboratoire de recherche.
+    Les données reçues par les générateurs sont exclusivement dans llm_input.
+    """
+    groups = defaultdict(list)
+    for record in rows:
+        iid = record.get("instance_id")
+        if iid not in ids:
+            continue
+        payload = record.get("llm_input")
+        if not isinstance(payload, dict) or payload.get("instance_id") != iid:
+            issues.append(f"{iid} : llm_input absent ou incohérent.")
+            continue
+        pred = payload.get("prediction", {})
+        xai = payload.get("xai", {})
+        if not isinstance(pred, dict) or not isinstance(xai, dict):
+            issues.append(f"{iid} : structure XAI invalide.")
+            continue
+        row = instances.loc[instances.instance_id == iid].iloc[0]
+        if (pred.get("class") != row.get("predicted_class")
+                or record.get("true_class_for_evaluation_only") != row.get("true_class")):
+            issues.append(f"{iid} : classe prédite ou vérité terrain incohérente.")
+            continue
+        probs = pred.get("probabilities", {})
+        if not isinstance(probs, dict) or not all(
+                number(probs.get(c)) is not None
+                and abs(float(probs[c]) - float(row[f"probability_{c}"])) < 1e-8
+                for c in CLASSES):
+            issues.append(f"{iid} : probabilités XAI différentes du fichier de sélection.")
+            continue
+        if not all(isinstance(xai.get(name), dict) for name in ("shap", "anchors", "dice")):
+            issues.append(f"{iid} : une méthode XAI manque dans llm_input.")
+            continue
+        groups[iid].append({
+            "instance_id": iid,
+            "predicted_class": pred["class"],
+            "probabilities": probs,
+            "shap": xai["shap"],
+            "anchors": xai["anchors"],
+            "counterfactual": xai["dice"],
+        })
+    if any(len(entries) != 1 for entries in groups.values()):
+        issues.append("Références XAI dupliquées : instances concernées exclues.")
+    return {iid: items[0] for iid, items in groups.items() if len(items) == 1}
+
+
 def load_bundle(out=OUT, root=ROOT, judge_filename=None):
     issues = []
     instances = read_csv(out / "selected_instances.csv", issues)
-    needed = {"instance_id", "predicted_class"} | {f"probability_{c}" for c in CLASSES}
+    needed = {"instance_id", "predicted_class", "true_class"} | {
+        f"probability_{c}" for c in CLASSES
+    }
     if not needed.issubset(instances.columns):
         issues.append("selected_instances.csv : colonnes obligatoires absentes.")
-        instances = pd.DataFrame(columns=list(needed))
+        instances = pd.DataFrame(columns=sorted(needed))
     if instances.instance_id.duplicated().any():
         issues.append("Identifiants d'instances répétés : première ligne retenue pour la navigation.")
         instances = instances.drop_duplicates("instance_id")
     instances = instances[instances.instance_id.notna()].copy()
     instances["instance_id"] = instances.instance_id.astype(str)
     ids = instances.instance_id.tolist()
-    records = read_jsonl(out / "llm_generations_v5.jsonl", issues)
+    if len(ids) != 15:
+        issues.append(f"Sélection finale : {len(ids)}/15 instances ; vérifier les données.")
+
+    records = read_jsonl(out / "llm_generations.jsonl", issues)
     expected, index, invalid, duplicates, conflicts = build_index(records, ids)
-    xrows = read_jsonl(out / "xai_explanations_corrected.jsonl", issues)
-    xgroups = defaultdict(list)
-    for x in xrows:
-        if x.get("instance_id") in ids:
-            xgroups[x["instance_id"]].append(x)
-    xindex = {k: v[0] for k, v in xgroups.items() if len(v) == 1}
+    xrows = read_jsonl(out / "xai_explanations.jsonl", issues)
+    xindex = normalise_xai(xrows, ids, instances, issues)
     if len(xindex) != len(ids):
-        issues.append(f"Référence XAI corrigée : {len(xindex)}/{len(ids)} instances uniques disponibles. Aucun remplacement par l'ancien fichier.")
+        issues.append(f"Référence XAI consolidée : {len(xindex)}/{len(ids)} instances valides.")
+
     dictionary = read_csv(root / "data" / "data_dictionary.csv", issues)
     descriptions = {str(r["nom"]).strip(): r for r in dictionary.to_dict("records") if "nom" in r}
-    candidates = ["judge_scores_v5.jsonl", "judge_scores.jsonl"]
-    available_judges = [n for n in candidates if (out/n).exists()]
-    selected_judge = judge_filename if judge_filename in available_judges else (available_judges[0] if available_judges else None)
+
+    # Le juge est produit et géré par une autre personne. L'interface lit son
+    # fichier s'il existe, sans lancer de jugement ni inventer de notes.
+    candidates = ["judge_scores.jsonl"]
+    available_judges = [n for n in candidates if (out / n).exists()]
+    selected_judge = (judge_filename if judge_filename in available_judges
+                      else available_judges[0] if available_judges else None)
     judges = read_jsonl(out / selected_judge, issues) if selected_judge else []
     judged, unmatched, judge_conflicts = join_judges(index, judges)
     ev = read_json(out / "evaluation_results.json", issues)
     if not isinstance(ev, dict):
         ev = {}
-    return {"instances": instances, "ids": ids, "records": records, "expected": expected, "index": index,
-            "xindex": xindex, "invalid": invalid, "duplicates": duplicates, "conflicts": conflicts,
-            "issues": issues, "dictionary": descriptions, "ev": ev, "judged": judged,
-            "judge_source": selected_judge, "judge_candidates": available_judges, "judge_rows": len(judges),
-            "unmatched": unmatched, "judge_conflicts": judge_conflicts, "out": out, "root": root}
+    return {"instances": instances, "ids": ids, "records": records,
+            "expected": expected, "index": index, "xindex": xindex,
+            "invalid": invalid, "duplicates": duplicates, "conflicts": conflicts,
+            "issues": issues, "dictionary": descriptions, "ev": ev,
+            "judged": judged, "judge_source": selected_judge,
+            "judge_candidates": available_judges, "judge_rows": len(judges),
+            "unmatched": unmatched, "judge_conflicts": judge_conflicts,
+            "out": out, "root": root}
 
 
 def evaluation_of(s):
@@ -325,25 +395,16 @@ def probabilities(row):
 
 
 def anchor_conditions(data):
-    rule = data.get("rule", {})
-    values = rule.get("names", []) if isinstance(rule, dict) else rule
-    if not values and isinstance(data.get("conditions"), list):
-        values = data["conditions"]
-    return [str(v) for v in values] if isinstance(values, list) else []
+    """N'exposer que les cinq règles validées pour la présentation."""
+    if not isinstance(data, dict) or data.get("validated_for_presentation") is not True:
+        return []
+    conditions = data.get("rule_conditions", [])
+    return [str(item) for item in conditions] if isinstance(conditions, list) else []
 
 
 def anchor_label(condition, dictionary):
-    text = str(condition)
-    # Décoder seulement une égalité catégorielle documentée, sans modifier les inégalités.
-    match = re.fullmatch(r"\s*(.+?)\s*=\s*(-?\d+(?:\.0+)?)\s*", text)
-    if match:
-        name, code = match.groups()
-        decoded = decode_value(name, code, dictionary)
-        if decoded != val(code) and decoded != code:
-            return f"{SHORT.get(name, name)} = {decoded} (code {code})"
-    for name in sorted(SHORT, key=len, reverse=True):
-        text = text.replace(name, SHORT[name])
-    return text.replace("<=", "≤").replace(">=", "≥")
+    """Les conditions v6 sont déjà traduites et arrondies pour affichage."""
+    return str(condition).replace("<=", "≤").replace(">=", "≥")
 
 
 def cf_changes(data):
@@ -366,57 +427,94 @@ def pick_demo(bundle):
 
 
 def faq_answers(profile, row, xai, dictionary, method="shap"):
-    """Réponses pédagogiques dérivées des sources locales, jamais présentées comme des générations."""
+    """FAQ déterministe issue des fichiers locaux, hors génération LLM."""
     xai = xai or {}
     probs = probabilities(row)
     predicted = class_label(row.get("predicted_class"))
     data = xai.get(method, {})
-    lead = "La sortie technique n’est pas disponible pour ce cas ; il n’est donc pas possible d’en préciser les facteurs."
+    lead = "La sortie technique n'est pas disponible pour ce cas ; aucun facteur précis ne peut être confirmé."
     if method == "shap":
         top = data.get("top7", [])
         if top and isinstance(top[0], dict) and number(top[0].get("contribution")) is not None:
-            _, title = feature_info(top[0].get("feature"), dictionary)
-            c = number(top[0]["contribution"])
-            explained = class_label(data.get("class_explained", row.get("predicted_class")))
-            lead = f"Dans les attributions SHAP enregistrées, « {title} » apparaît en première position. Sa contribution ({fr(c, 4)}) {'augmente' if c > 0 else 'diminue' if c < 0 else 'ne modifie pas'} le score de la classe « {explained} ». Ce résultat décrit le calcul du modèle, pas une cause réelle."
+            first = top[0]
+            name = first.get("variable")
+            title = SHORT.get(name, str(name))
+            contribution = number(first["contribution"])
+            direction = ("augmente" if contribution > 0 else
+                         "diminue" if contribution < 0 else "ne modifie pas")
+            lead = (f"SHAP place « {title} » au premier rang pour expliquer « "
+                    f"{class_label(data.get('class_explained', row.get('predicted_class')))} ». "
+                    f"La contribution ({fr(contribution, 4)}) {direction} la probabilité "
+                    "décomposée pour cette classe. Cette attribution décrit le modèle, pas une cause réelle.")
     elif method == "anchors":
         conds = anchor_conditions(data)
         if conds:
-            lead = "La règle Anchors associe les conditions suivantes : " + " ET ".join(anchor_label(c, dictionary) for c in conds) + f". Sa précision locale est de {pct(data.get('precision'))} et sa couverture de {pct(data.get('coverage'))}. Ces mesures décrivent la règle, pas une probabilité personnelle de réussite."
+            lead = ("La règle Anchors retenue associe : "
+                    + " ET ".join(anchor_label(c, dictionary) for c in conds)
+                    + f". Précision de validation synthétique : {pct(data.get('validation_precision'))}; "
+                    + f"couverture estimée : {pct(data.get('estimated_coverage'))}. "
+                    + "Ces mesures décrivent la stabilité du modèle et restent sensibles à l'échantillonnage.")
+        elif data:
+            lead = str(data.get("message", "Aucune règle Anchors validée pour ce cas."))
     else:
         if data.get("status") == "ok" and cf_changes(data):
-            lead = f"DiCE a enregistré un scénario hypothétique qui fait passer la classe prédite de « {predicted} » à « {class_label(data.get('target_class'))} ». Il ne démontre aucun effet causal."
+            lead = ("DiCE a enregistré un scénario hypothétique qui modifie la prédiction "
+                    f"de « {predicted} » à « {class_label(data.get('target_class'))} ». "
+                    "Ce contraste ne démontre aucun effet causal.")
+        elif data.get("status") == "infeasible_under_constraints":
+            lead = ("Aucun changement financier autorisé n'atteint la classe cible dans "
+                    "le modèle ; cette infaisabilité est limitée à la politique évaluée.")
         elif data:
-            lead = "Aucun scénario contrefactuel n’a été trouvé sous les contraintes de recherche retenues. Ce résultat ne signifie pas qu’aucun changement bénéfique n’est possible."
+            lead = "Aucun résultat DiCE vérifié n'est disponible pour cette instance."
+
     cf = xai.get("counterfactual", {})
     tuition = number(row.get("Tuition fees up to date"))
     if tuition == 0:
-        practical = "Les frais ne sont pas à jour dans ce dossier. Une discussion avec le service administratif ou social sur les possibilités de régularisation peut être utile, selon la situation et les dispositifs disponibles."
+        practical = ("Les frais ne sont pas à jour dans ce dossier. Une discussion avec "
+                     "le service administratif ou social sur les possibilités de régularisation "
+                     "peut être utile selon les ressources disponibles.")
     elif tuition == 1:
-        practical = "Les frais sont déjà à jour dans ce dossier. Il n’y a pas lieu de les présenter comme un impayé. Un échange sur les besoins pédagogiques ou administratifs peut être envisagé."
+        practical = ("Les frais sont déjà à jour dans ce dossier. Il ne faut pas les présenter "
+                     "comme un impayé. Un échange sur les besoins pédagogiques reste possible.")
     else:
-        practical = "Le statut des frais n’est pas renseigné ; il faut d’abord vérifier la situation avant de proposer un accompagnement financier."
+        practical = "Le statut des frais n'est pas renseigné ; il faut d'abord vérifier la situation."
     if cf.get("status") == "ok" and cf_changes(cf):
-        # Le scénario est décrit comme un résultat de recherche, non une action prescrite.
-        change_text = "; ".join(f"{SHORT.get(c['variable'], c['variable'])} : {decode_value(c['variable'], c['before'], dictionary)} → {decode_value(c['variable'], c['after'], dictionary)}" for c in cf_changes(cf))
-        practical += f" Le scénario DiCE enregistré ({change_text}) mène à la classe « {class_label(cf.get('target_class'))} ». Il est hypothétique ; ne pas reproduire un changement défavorable."
-    elif cf:
-        practical += " Aucun contrefactuel n’a été trouvé dans le périmètre autorisé ; cela n’exclut pas d’autres possibilités d’accompagnement."
-    uncertainty = f"Le modèle prédit « {predicted} » ; il ne connaît pas le résultat réel à venir."
+        changes = "; ".join(
+            f"{SHORT.get(c['variable'], c['variable'])} : "
+            f"{decode_value(c['variable'], c['before'], dictionary)} → "
+            f"{decode_value(c['variable'], c['after'], dictionary)}"
+            for c in cf_changes(cf)
+        )
+        practical += (f" Le contraste DiCE ({changes}) mène dans le modèle à "
+                      f"« {class_label(cf.get('target_class'))} ». "
+                      "Il ne constitue pas un conseil ; ne pas reproduire un changement défavorable.")
+    elif cf.get("status") == "infeasible_under_constraints":
+        practical += (" Aucun scénario n'atteint la cible avec les changements financiers "
+                      "autorisés, mais cela n'exclut pas d'autres aides possibles.")
+
+    uncertainty = f"Le modèle prédit « {predicted} » ; il ne détermine pas l'avenir individuel."
     if probs:
         ordered = sorted(probs.values(), reverse=True)
-        uncertainty += f" Le score le plus élevé est {pct(ordered[0])}, avec un écart de {fr((ordered[0]-ordered[1])*100, 2)} points entre les deux premiers scores. Ces probabilités ne sont ni un verdict ni une garantie individuelle."
+        uncertainty += (f" Score maximal : {pct(ordered[0])}; écart entre les deux premiers "
+                        f"scores : {fr((ordered[0]-ordered[1])*100, 2)} points. "
+                        "Ces probabilités ne sont ni un verdict ni une garantie individuelle.")
     if profile == "famille":
-        return [("Pourquoi cette estimation pour notre proche ?", lead, "Source : " + METHODS.get(method, method)),
-                ("Comment pouvons-nous l’accompagner ?", practical + " Écouter ses besoins, lui proposer de l’aide et respecter ses choix.", "Source : instance, DiCE et principes d’accompagnement"),
-                ("Faut-il s’inquiéter de son avenir ?", uncertainty + " Mieux vaut en discuter avec votre proche et, avec son accord, un interlocuteur compétent.", "Source : probabilités du modèle")]
+        return [
+            ("Pourquoi cette estimation pour notre proche ?", lead, "Source : " + METHODS.get(method, method)),
+            ("Comment pouvons-nous l'accompagner ?", practical + " Écouter ses besoins, lui proposer de l'aide et respecter ses choix.", "Source : instance, DiCE et principes d'accompagnement"),
+            ("Faut-il s'inquiéter de son avenir ?", uncertainty + " Mieux vaut en discuter avec votre proche et, avec son accord, un interlocuteur compétent.", "Source : probabilités du modèle"),
+        ]
     if profile == "enseignant":
-        return [("Sur quels éléments repose cette prédiction ?", lead, "Source : " + METHODS.get(method, method)),
-                ("Quels leviers d’accompagnement vérifier ?", practical + " Les résultats du premier semestre sont historiques ; les actions pédagogiques doivent viser les besoins futurs, non la modification des données passées.", "Source : instance, DiCE et théorie du domaine"),
-                ("Puis-je utiliser ce résultat pour prendre une décision ?", uncertainty + " La prédiction et sa reformulation ne doivent pas déterminer seules une décision pédagogique.", "Source : probabilités et limites")]
-    return [("Pourquoi cette prédiction ?", lead, "Source : " + METHODS.get(method, method)),
-            ("Qu’est-ce que je peux changer ?", practical + " Tu peux en discuter sans obligation de suivre une recommandation automatique.", "Source : instance, DiCE et principes d’accompagnement"),
-            ("Est-ce que cela veut dire que je vais échouer ?", "Non. " + uncertainty + " Ton parcours reste ouvert.", "Source : probabilités du modèle")]
+        return [
+            ("Sur quels éléments repose cette prédiction ?", lead, "Source : " + METHODS.get(method, method)),
+            ("Quels leviers d'accompagnement vérifier ?", practical + " Les résultats du premier semestre sont historiques ; les actions pédagogiques doivent viser les besoins futurs.", "Source : instance, DiCE et théorie du domaine"),
+            ("Puis-je utiliser ce résultat pour prendre une décision ?", uncertainty + " La prédiction ne doit pas déterminer seule une décision pédagogique.", "Source : probabilités et limites"),
+        ]
+    return [
+        ("Pourquoi cette prédiction ?", lead, "Source : " + METHODS.get(method, method)),
+        ("Qu'est-ce que je peux changer ?", practical + " Tu peux en discuter sans obligation de suivre une recommandation automatique.", "Source : instance, DiCE et principes d'accompagnement"),
+        ("Est-ce que cela veut dire que je vais échouer ?", "Non. " + uncertainty + " Ton parcours reste ouvert.", "Source : probabilités du modèle"),
+    ]
 
 
 def paired_keys(judged, comparison, method, profile, paired=True):
@@ -671,91 +769,145 @@ def instance_panel(row, dictionary):
 
 
 def technical(xai, row, method, dictionary, prefix, dark=True, compact=False):
+    """Afficher les trois XAI consolidées sans présenter les échecs comme succès."""
     if not xai:
-        st.info("Référence XAI corrigée indisponible pour cette instance.")
+        st.info("Référence XAI consolidée indisponible pour cette instance.")
         return
     data = xai.get(method, {})
     if not isinstance(data, dict) or not data:
         st.info("Sortie technique non disponible.")
         return
-    if xai.get("predicted_class") and xai.get("predicted_class") != row.get("predicted_class"):
-        st.error("Incohérence entre la classe prédite de la référence XAI et le CSV. Vérifier les fichiers.")
+    if xai.get("predicted_class") != row.get("predicted_class"):
+        st.error("La classe prédite XAI diffère du fichier de sélection.")
         return
     probs = probabilities(row)
     xp = xai.get("probabilities", {})
-    if isinstance(xp, dict) and probs and all(number(xp.get(k)) is not None for k in CLASSES):
-        if any(abs(probs[k] - float(xp[k])) > 1e-6 for k in CLASSES):
-            st.error("Les probabilités XAI ne correspondent pas au fichier d'instances.")
-            return
+    if not probs or not isinstance(xp, dict) or any(
+            number(xp.get(k)) is None or abs(probs[k] - float(xp[k])) > 1e-6
+            for k in CLASSES):
+        st.error("Les probabilités XAI ne correspondent pas aux données de sélection.")
+        return
+
     if method == "shap":
-        st.caption("Classe expliquée : " + class_label(data.get("class_explained", xai.get("predicted_class"))))
+        st.caption("Classe expliquée : " + class_label(data.get("class_explained")))
         items = []
         for item in data.get("top7", []):
             if not isinstance(item, dict):
                 continue
             contribution = number(item.get("contribution"))
-            if contribution is None:
+            name = item.get("variable")
+            if contribution is None or not isinstance(name, str):
                 continue
-            name, title = feature_info(item.get("feature"), dictionary)
-            items.append({"Variable": title, "Contribution": contribution, "Nom technique": str(item.get("feature", "")), "Valeur brute": decode_value(name, row.get(name), dictionary)})
+            items.append({
+                "Variable": SHORT.get(name, name),
+                "Contribution": contribution,
+                "Nom technique": name,
+                "Valeur de l'étudiant": str(item.get("readable_value", decode_value(name, item.get("original_value"), dictionary))),
+            })
         rest = number(data.get("other_contribution_sum"))
+        baseline = number(data.get("base_value"))
         if rest is not None:
-            items.append({"Variable": "Autres (somme)", "Contribution": rest, "Nom technique": "Somme des autres attributions", "Valeur brute": "—"})
-        if not items:
-            st.info("Contributions non disponibles.")
+            items.append({"Variable": "Autres (somme)", "Contribution": rest,
+                          "Nom technique": "Somme des 23 autres contributions",
+                          "Valeur de l'étudiant": "—"})
+        if not items or baseline is None:
+            st.info("Contributions SHAP incomplètes.")
             return
+        predicted = data.get("class_explained")
+        value = probs.get(predicted)
+        reconstructed = baseline + sum(item["Contribution"] for item in items)
+        if value is None or abs(value - reconstructed) > 1e-6:
+            st.error("Échec du contrôle d'additivité SHAP. Vérifier les fichiers sources.")
+            return
+        st.caption(f"Base SHAP : {fr(baseline,4)} · Somme reconstruite : {fr(reconstructed,4)} · Probabilité du modèle : {pct(value,2)}")
         df = pd.DataFrame(items)
-        short_labels = [t if len(t) <= (23 if compact else 36) else t[:(21 if compact else 34)] + "…" for t in df.Variable]
-        fig = go.Figure(go.Bar(x=df.Contribution, y=list(range(len(df))), orientation="h", marker_color=[PEACH if v > 0 else SKY if v < 0 else LILAC for v in df.Contribution], customdata=df[["Variable", "Nom technique", "Valeur brute"]].values, hovertemplate="%{customdata[0]}<br>%{customdata[1]}<br>Instance : %{customdata[2]}<br>Contribution : %{x:.6f}<extra></extra>"))
-        fig.update_yaxes(tickmode="array", tickvals=list(range(len(df))), ticktext=short_labels, autorange="reversed", automargin=True, showgrid=False)
-        fig.update_xaxes(title="Contribution", zeroline=True)
-        plot(fig, prefix+"_shap", height=350 if compact else 370, dark=dark)
-        st.caption("Pêche : augmente le score expliqué. Bleu : le diminue. Les attributions ne sont ni des causes ni des probabilités individuelles.")
+        shortened = [name if len(name) <= (23 if compact else 36)
+                     else name[:(21 if compact else 34)] + "…" for name in df.Variable]
+        fig = go.Figure(go.Bar(
+            x=df.Contribution, y=list(range(len(df))), orientation="h",
+            marker_color=[PEACH if x > 0 else SKY if x < 0 else LILAC for x in df.Contribution],
+            customdata=df[["Variable", "Nom technique", "Valeur de l'étudiant"]].values,
+            hovertemplate="%{customdata[0]}<br>%{customdata[1]}<br>Valeur : %{customdata[2]}<br>Contribution : %{x:.6f}<extra></extra>",
+        ))
+        fig.update_yaxes(tickmode="array", tickvals=list(range(len(df))),
+                         ticktext=shortened, autorange="reversed", automargin=True, showgrid=False)
+        fig.update_xaxes(title="Contribution à la probabilité prédite", zeroline=True)
+        plot(fig, prefix + "_shap", height=350 if compact else 370, dark=dark)
+        st.caption("Pêche : augmente la probabilité de la classe expliquée ; bleu : la diminue. Ce ne sont pas des causes prouvées.")
+        if data.get("unseen_categories"):
+            st.warning("Au moins une catégorie de cette instance était absente des catégories d'entraînement de l'encodeur ; interprétation prudente.")
         with st.expander("Valeurs exactes et noms de variables"):
             st.dataframe(df, hide_index=True, use_container_width=True)
+
     elif method == "anchors":
-        conds = anchor_conditions(data)
-        if not conds:
-            st.info("Aucune règle Anchors disponible.")
-            st.caption("Statut : " + val(data.get("status")))
+        status = data.get("status", "unknown")
+        st.caption("Statut Anchors : " + str(status))
+        support = data.get("training_support")
+        coverage = number(data.get("estimated_coverage"))
+        search = number(data.get("search_precision"))
+        validation = number(data.get("validation_precision"))
+        if status != "validated_for_presentation" or data.get("validated_for_presentation") is not True:
+            st.warning(str(data.get("message", "Aucune règle Anchors validée pour cette instance.")))
+            if status == "insufficient_support":
+                st.error("Support nul : cette règle ne correspond à aucun étudiant de l'ensemble d'entraînement.")
+            if status == "search_criterion_not_met":
+                st.error("Alibi n'a pas trouvé de règle atteignant le seuil de précision de 0,95.")
+            for warning in data.get("warnings", []):
+                st.caption(str(warning))
+            st.caption(f"Précision recherche : {pct(search,2)} · Validation synthétique : {pct(validation,2)} · Couverture estimée : {pct(coverage,2)} · Support train : {val(support)}/3096")
+            st.caption("Candidat non présenté comme une règle explicative validée ; conditions techniques conservées dans les résultats bruts.")
             return
-        st.caption("Règle conjointe — toutes les conditions")
-        for i, condition in enumerate(conds):
+        conditions = anchor_conditions(data)
+        if not conditions:
+            st.error("Statut de validation incohérent : aucune condition de règle disponible.")
+            return
+        st.caption("Règle conjointe retenue — toutes les conditions")
+        for i, condition in enumerate(conditions):
             if i:
                 st.markdown('<div class="lens-and">ET</div>', unsafe_allow_html=True)
             st.markdown(f'<div class="lens-rule">{esc(anchor_label(condition, dictionary))}</div>', unsafe_allow_html=True)
-        precision, coverage = number(data.get("precision")), number(data.get("coverage"))
-        st.metric("Précision locale", pct(precision, 2))
-        st.metric("Couverture", pct(coverage, 2))
-        if precision is not None and precision < .95:
-            st.warning("Le seuil de précision de 0,95 n'est pas atteint.")
-        elif precision is not None:
-            st.caption("Seuil de précision 0,95 atteint.")
-        st.caption("Précision : fidélité au modèle sous la règle. Couverture : fréquence estimée sous l'échantillonnage de l'explainer, pas la proportion certaine d'étudiants.")
-        with st.expander("Conditions originales (sans reformulation)"):
-            for c in conds:
-                st.text(c)
+        a, b = st.columns(2)
+        a.metric("Précision validation synthétique", pct(validation, 2))
+        b.metric("Couverture estimée", pct(coverage, 2))
+        st.caption(f"Précision Alibi pendant la recherche : {pct(search,2)} · Accord train descriptif : {pct(data.get('training_agreement'),2)} · Support train : {val(support)}/3096")
+        st.warning("Les estimations Anchors dépendent du protocole d'échantillonnage et ont montré une sensibilité à la taille des lots. Validation empirique sur le train non indépendante.")
+        for warning in data.get("warnings", []):
+            st.caption(str(warning))
+        st.caption(str(data.get("rounding_note", "Seuils arrondis uniquement pour affichage.")))
+
     else:
-        st.caption("Recherche contrefactuelle sous contraintes")
-        allowed = data.get("actionable_features", [])
-        st.caption("Variables autorisées : " + (", ".join(SHORT.get(k, k) for k in allowed) if allowed else "non renseignées"))
-        st.caption("Cible recherchée : " + class_label(data.get("target_class")))
+        st.caption("Recherche contrefactuelle DiCE : méthode aléatoire sous contraintes")
+        allowed = data.get("permitted_features", [])
+        st.caption("Variables autorisées : " + (
+            ", ".join(SHORT.get(k, k) for k in allowed) if allowed else "aucun changement autorisé"))
+        st.caption("Classe cible : " + class_label(data.get("target_class")))
         changes = cf_changes(data)
-        if data.get("status") != "ok" or not changes:
-            st.info("Aucun contrefactuel exploitable enregistré sous les contraintes actuelles. Cela ne démontre pas son impossibilité.")
-            st.caption("Statut : " + val(data.get("status")))
-            if data.get("reason"):
-                st.caption(str(data["reason"]))
+        status = data.get("status")
+        if status != "ok" or not changes:
+            if status == "infeasible_under_constraints":
+                st.info("Aucun changement financier autorisé ne permet d'atteindre la classe cible dans le modèle. Ce constat est limité aux contraintes étudiées.")
+            else:
+                st.warning("Aucun contrefactuel DiCE vérifié enregistré pour cette instance.")
+            st.caption("Statut : " + val(status))
+            if data.get("reason_if_unavailable"):
+                st.caption(str(data["reason_if_unavailable"]))
             return
         st.markdown(f'<div class="lens-flow"><span>{esc(class_label(row.get("predicted_class")))}</span><b>→</b><span>{esc(class_label(data.get("target_class")))}</span></div>', unsafe_allow_html=True)
-        rows = [{"Variable": SHORT.get(c["variable"], c["variable"]), "Avant": decode_value(c["variable"], c["before"], dictionary), "Après": decode_value(c["variable"], c["after"], dictionary)} for c in changes]
+        rows = [{"Variable": SHORT.get(c["variable"], c["variable"]),
+                 "Avant": decode_value(c["variable"], c["before"], dictionary),
+                 "Après": decode_value(c["variable"], c["after"], dictionary)}
+                for c in changes]
         st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True)
-        if st.toggle("Examiner le scénario hypothétique", value=False, key=prefix+"_scenario"):
-            st.metric("Classe du scénario enregistré", class_label(data.get("target_class")))
-            st.caption("Le scénario est celui enregistré par DiCE, pas une nouvelle simulation calculée en direct.")
+        after = data.get("probabilities_after")
+        if isinstance(after, dict) and all(number(after.get(c)) is not None for c in CLASSES):
+            st.markdown("**Probabilités du contrefactuel vérifié**")
+            for c in CLASSES:
+                st.caption(class_label(c) + " : " + pct(after[c], 2))
+            if data.get("is_uncertain_after") is True:
+                st.warning("La nouvelle prédiction reste incertaine : probabilité maximale inférieure à 60 %.")
         if data.get("target_class") == "Dropout":
-            st.warning("Scénario défavorable : ne pas reproduire ce changement. Il sert uniquement à comprendre la sensibilité du modèle.")
-        st.caption("Changer la prédiction du modèle ne garantit jamais un changement dans la réalité.")
+            st.warning("Contraste défavorable exigé par le protocole : ne pas reproduire ce changement. Il ne constitue pas un conseil.")
+        st.caption("Une modification de la prédiction n'établit aucun effet causal sur la trajectoire réelle.")
 
 
 def answer_panel(record, research=True, metadata=True):
@@ -873,7 +1025,7 @@ def landing(bundle):
         st.caption("Prototype pédagogique de recherche, sans décision individuelle automatisée.")
         done, total = len(bundle["index"]), len(bundle["expected"])
         if total and done == total:
-            st.caption(f"Corpus expérimental : {done} explications générées selon le protocole v5.")
+            st.caption(f"Corpus expérimental : {done} explications générées selon le protocole {VERSION}.")
         else:
             st.caption(f"Corpus expérimental : {done} explications enregistrées sur {total} prévues.")
         st.button("Découvrir la méthodologie", key="home_method", on_click=route_to, args=("Méthodologie & transparence", None))
@@ -1021,8 +1173,8 @@ def blind_comparison(bundle, iid, method, profile):
 def aggregate_view(bundle):
     st.subheader("Résultats agrégés du juge")
     if not bundle["judged"]:
-        st.info("Les résultats du juge indépendant ne sont pas encore disponibles au format relié aux générations v5.")
-        st.caption("Fichier attendu : outputs/judge_scores_v5.jsonl (ou judge_scores.jsonl) avec generation_id et evaluation. Aucune note fictive.")
+        st.info("L'évaluation indépendante est en attente de votre groupe ; aucune note n'est simulée.")
+        st.caption("Fichier de lecture prévu : outputs/judge_scores.jsonl, lié aux generation_id de la campagne finale. Le juge est géré séparément.")
         return
     st.caption(f"Source : {bundle['judge_source']} · {len(bundle['judged'])} évaluations reliées sur {len(bundle['index'])} générations disponibles.")
     if bundle["unmatched"] or bundle["judge_conflicts"]:
@@ -1091,10 +1243,13 @@ def fidelity_view(bundle, iid, method, generator, profile):
     st.markdown("**Exercice pédagogique : repérer une altération**")
     # Démonstration déterministe fondée sur une condition réellement enregistrée.
     anchors=(bundle["xindex"].get(iid) or {}).get("anchors",{})
-    condition=next((x for x in anchor_conditions(anchors) if "<=" in x or ">=" in x),None)
+    condition=next((x for x in anchor_conditions(anchors) if any(op in x for op in ("≤", "≥", "<=", ">="))),None)
     if condition:
         original=anchor_label(condition,bundle["dictionary"])
-        altered=original.replace("≤",">",1) if "≤" in original else original.replace("≥","<",1)
+        altered=(original.replace("≤", ">", 1) if "≤" in original
+                 else original.replace("≥", "<", 1) if "≥" in original
+                 else original.replace("<=", ">", 1) if "<=" in original
+                 else original.replace(">=", "<", 1))
         st.caption("Exemple construit pour la démonstration (pas une sortie de LLM ni une note du juge).")
         a,b=st.columns(2)
         a.code(original,language=None)
@@ -1197,7 +1352,7 @@ def provenance_view(bundle):
     b.metric("Manquantes",total-done)
     c.metric("Doublons",bundle["duplicates"])
     d.metric("Lignes invalides",bundle["invalid"])
-    st.progress(done/max(total,1),text="Complétude du corpus final v5")
+    st.progress(done/max(total,1),text=f"Complétude du corpus final {VERSION}")
     if bundle["conflicts"]: st.warning(f"{bundle['conflicts']} combinaisons contradictoires exclues.")
     if bundle["issues"]:
         with st.expander("Alertes de lecture",expanded=True):
@@ -1220,7 +1375,10 @@ def provenance_view(bundle):
             st.dataframe(df,hide_index=True,use_container_width=True)
             st.download_button("Exporter les métadonnées (CSV)",df.to_csv(index=False).encode("utf-8-sig"),file_name="xai_lens_metadonnees.csv",mime="text/csv",key="meta_export")
     st.markdown("**Sources lues**")
-    for filename in ("selected_instances.csv","xai_explanations_corrected.jsonl","llm_generations_v5.jsonl","domain_theory.csv","evaluation_results.json",bundle["judge_source"] or "judge_scores_v5.jsonl"):
+    for filename in ("selected_instances.csv", "xai_explanations.jsonl", "anchors_llm.jsonl",
+                     "shap_v6.jsonl", "dice_v6.jsonl", "llm_generations.jsonl",
+                     "domain_theory.csv", "evaluation_results.json",
+                     bundle["judge_source"] or "judge_scores.jsonl"):
         path=bundle["out"]/filename
         if path.exists():
             try:
@@ -1242,13 +1400,13 @@ def methodology(bundle):
         section("Protocole expérimental",BLUE)
         st.markdown("**15 instances × 3 méthodes × 5 configurations × 3 générateurs = 675 générations.**")
         st.markdown("**N1** : modèle, instance, prédiction, XAI.  \n**N2** : N1 + théorie du domaine.  \n**N3** : N2 + profil du destinataire.")
-        st.write("Les trois cas de mise au point sont séparés des cas d'évaluation. Les résultats v4 et les validations v5 ne sont pas mélangés avec la campagne finale.")
+        st.write("Les trois cas de mise au point sont distincts des 15 cas finaux. Les générations précédentes ne sont pas mélangées avec la campagne actuelle.")
         section("Évaluation indépendante",LILAC)
         st.write("Le protocole impose un juge distinct des générateurs, à contexte vierge et à l'aveugle, évaluant les explications par rapport aux références objectives. Les cinq notes sont sur 5. La cohérence est calculée à partir des affirmations vérifiables.")
         st.write("Deux membres du groupe doivent annoter manuellement les mêmes 30 réponses, sans connaître les notes du juge. L'accord entre humains et avec le juge, et l'analyse des désaccords, sont à documenter séparément.")
         st.caption("Aucun résultat d'accord humain n'est affiché tant que son schéma et ses valeurs n'ont pas été fournis et validés.")
         section("Limites et responsabilité",PEACH)
-        st.write("Les attributions SHAP ne démontrent pas une causalité ; la précision Anchors n'est pas une probabilité personnelle ; un contrefactuel DiCE change une prédiction, pas nécessairement le résultat réel. Les LLMs peuvent halluciner, même lorsque leur texte est fluide. La qualité du juge n'est pas garantie par son indépendance.")
+        st.write("Les attributions SHAP ne démontrent pas une causalité. Anchors : 5 règles satisfont les critères descriptifs de présentation ; les autres restent non validées et les précisions dépendent du sampler. DiCE : 4 contrefactuels vérifiés, 11 cibles inatteignables dans le domaine financier retenu. Les LLMs peuvent halluciner ; la qualité du juge n'est pas garantie par son indépendance.")
         st.write("Prototype de recherche : pas de collecte de nouveaux dossiers, pas de compte étudiant, pas d'authentification réelle et aucune décision automatisée. Les modes destinataires sont des perspectives de démonstration, pas des permissions d'accès. Ne pas déployer publiquement les dossiers ou traces sans vérification de confidentialité et autorisation appropriée.")
         st.caption("Interface locale : aucun appel à un LLM. La police Poppins est chargée depuis le navigateur si disponible ; définir XAI_LENS_LOCAL_FONT_ONLY=1 pour désactiver le chargement externe et utiliser la police installée localement ou Arial.")
 
@@ -1257,7 +1415,7 @@ def main():
     st.set_page_config(page_title="XAI Lens — Comprendre l’IA",page_icon="◈",layout="wide",initial_sidebar_state="expanded")
     # Lecture à chaque interaction : les nouveaux enregistrements apparaissent sans redémarrage.
     # Pas de st.cache_data, pour ne pas exposer de dossiers dans un cache partagé.
-    available=[n for n in ("judge_scores_v5.jsonl","judge_scores.jsonl") if (OUT/n).exists()]
+    available=[n for n in ("judge_scores.jsonl",) if (OUT/n).exists()]
     bundle=load_bundle(judge_filename=st.session_state.get("judge_file"))
     st.session_state.setdefault("nav","Accueil")
     st.session_state.setdefault("profile_value","etudiant")
