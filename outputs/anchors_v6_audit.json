@@ -1,0 +1,56 @@
+{
+  "campaign": "final",
+  "sha256": {
+    "outputs/model.joblib": "cdc7d189b659a351b9e98918e9347678142682c5631828b20b4b6ee8b1013d9b",
+    "data/data.csv": "19737f02127e85ef29af536e46888a7721b6c530c3e1c6aedfbb09109c030a71",
+    "src/data_pipeline.py": "a237f2fbd45a3734fecadf0ca8a12995ebd5f8abbefcd5e6c49f63f5621097e6",
+    "src/audit_test_instances.py": "d42e5b1045f311aa6a9ce048c350f0cd778a8e10d74ebe2c2c679af25badac30",
+    "src/select_instances_v6.py": "4579a5de58903e5eb18a83ac52490af39aa0d576ae1073b3f8367f6a0923d350",
+    "outputs/selected_instances.csv": "b1c01868e2ed5f4a3bf057997b2958fd4d22989e01d740bcdec8bf24898ed3b8",
+    "outputs/debug_instances.csv": "a6dff685302dd6345c5d0b346d8ce621e8bbaeb16f59d8d687880feab4153056",
+    "outputs/selection_justification_v6.csv": "135e008d9a11771b5c256e1a3523e7a6cea3a536c227b17b41b81b41c6868b08",
+    "src/anchor_inputs_v6.py": "38cb4d50757fa7e7584981a8726c0be1a2a5f4b124226a1dcc5f82050139e27c",
+    "src/present_instances_v6.py": "605807dc87fd2df3af39a379275bb1da62f4fd6fd43b92309f8dd9db0aa77c37",
+    "data/data_dictionary.csv": "618b94482ced07619d4ccf54ad0f238bdf74ee815fdda1322ce52811feb32f72",
+    "src/anchors_v6.py": "7c95f6a83d4c334eef4048a077a5029c7e58c2fecd152350e332138f39147a14",
+    "outputs/anchor_inputs_audit_v6.json": "9e4b3bb580311159ee2a327a820a7a2ae0f2936ac3ece81ee64761ec85ed60fd"
+  },
+  "parameters": {
+    "threshold": 0.95,
+    "delta": 0.1,
+    "tau": 0.15,
+    "batch_size": 100,
+    "coverage_samples": 10000,
+    "validation_samples": 1000,
+    "max_seconds": 180.0,
+    "disc_perc": [
+      25,
+      50,
+      75
+    ],
+    "base_seed": 42
+  },
+  "alibi_version": "0.9.6",
+  "implementation": "Alibi avec sampler contrôlé et précision fraîche, v6",
+  "run_id": "cc6ea9d22071f97f6c98b7ab287121797ff6030a98df74566a0f617ef82849dd",
+  "count": 15,
+  "unseen_sampling_checks": 1,
+  "output_sha256": "fa599b9572aedc5a671e12999e323ae4b86d1369f9c16cc22de3fdb3c53c7b82",
+  "statuses": {
+    "test_0108": "validation_precision_below_threshold",
+    "test_1314": "validation_precision_below_threshold",
+    "test_1454": "ok",
+    "test_1856": "validation_precision_below_threshold",
+    "test_2020": "ok",
+    "test_2396": "ok",
+    "test_2678": "ok",
+    "test_2801": "ok",
+    "test_3240": "search_criterion_not_met",
+    "test_3528": "validation_precision_below_threshold",
+    "test_3944": "ok",
+    "test_3954": "validation_precision_below_threshold",
+    "test_4014": "ok",
+    "test_4189": "validation_precision_below_threshold",
+    "test_4310": "ok"
+  }
+}

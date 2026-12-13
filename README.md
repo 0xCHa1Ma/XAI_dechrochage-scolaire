@@ -1,464 +1,138 @@
-# Projet XAI — prévenir le décrochage sans boîte noire
 
-Ce dépôt met en œuvre un pipeline reproductible sur le jeu UCI *Predict Students' Dropout and Academic Success*. Le système est un prototype pédagogique : ses scores ne sont ni un verdict ni une décision automatisée concernant un étudiant.
+XAI Lens — démocratiser l'explicabilité d'un modèle de décrochage universitaire
+Master 1 Informatique — Université Sorbonne Paris Nord · Introduction à l'explicabilité de l'IA · 2026–2027
 
-## État du dépôt
+Projet de recherche pédagogique sur le jeu public UCI Predict Students' Dropout and Academic Success. Le système explique les prédictions d'un modèle de classification et étudie leur reformulation par trois familles de LLMs pour trois destinataires : étudiant, famille et enseignant. Il ne s'agit pas d'un outil de décision individuelle.
 
-Les étapes déjà présentes comprennent l'exploration initiale, le prétraitement stratifié, la comparaison de modèles et l'entraînement/évaluation du Random Forest final (`src/data_pipeline.py`, `src/train_compare.py`, `src/evaluate.py`). La suite proposée dans ce dépôt ajoute l'explicabilité locale, les appels aux LLMs/juges avec cache et journalisation, et un tableau de bord. Les résultats d'API ne sont pas inclus : ils doivent être produits avec vos propres clés et vérifiés avant le rapport.
+État réel du projet, 9 décembre 2026 : les 15 cas finaux et leurs références XAI sont préparés et contrôlés. Les 225 prompts et les 675 requêtes prévues passent le dry run, mais les 675 nouvelles réponses LLM n'ont pas encore été générées. Les réponses d'une ancienne campagne v5, portant sur d'autres étudiants, ont été archivées et ne constituent pas les résultats actuels. L'évaluation du quatrième LLM est confiée à un autre membre du groupe et n'est pas implémentée dans les scripts de génération de ce dépôt.
 
-> Important : le modèle actuellement retenu utilise les variables disponibles à l'inscription / après le premier semestre et exclut les variables du deuxième semestre afin d'éviter une fuite temporelle. Il ne faut pas le présenter comme une prédiction d'inscription si des résultats du premier semestre sont utilisés. Vérifiez la date de prédiction et la définition du jeu de données dans votre rapport.
+1. Données et prédiction
+Source : UCI Machine Learning Repository, Predict Students' Dropout and Academic Success ; DOI : 10.24432/C5MC89, licence CC BY 4.0 ; citer Realinho et al. (2022).
+4 424 étudiants ; 36 variables explicatives initiales ; 30 variables retenues après exclusion du deuxième semestre.
+Prédiction après le premier semestre, jamais à l'inscription : les données académiques du premier semestre sont déjà observées.
+Trois classes : Dropout, Enrolled, Graduate.
+Découpage stratifié : 3 096 exemples d'apprentissage (70 %) et 1 328 exemples de test (30 %) ; graine de départ 42.
+Comparaison de six modèles : voir outputs/model_comparison.csv et src/train_compare.py. Modèle retenu : Random Forest avec n_estimators=200, max_depth=15, min_samples_leaf=3.
+Performances enregistrées du Random Forest sur le test (outputs/evaluation_results.json) :
 
-## Installation
+Indicateur	Résultat
+Exactitude	73,42 %
+F1 macro	0,6777
+Rappel Dropout	72,37 %
+Rappel Enrolled	47,48 %
+Rappel Graduate	83,41 %
+Le modèle n'est pas parfaitement calibré et la classe Enrolled reste difficile. Les probabilités décrivent le modèle, pas des certitudes individuelles ni des causes de décrochage.
+
+2. Sélection des cas
+outputs/selected_instances.csv contient 15 étudiants distincts du test. Ils couvrent les trois classes, les prédictions correctes/erronées et les cas confiants/incertains (incertitude : max(probabilités) < 0,6). Leur sélection a été effectuée avec un protocole de quotas préétabli ; la première graine admissible est 350. Les critères et empreintes sont enregistrés dans outputs/selection_audit_v6.json et outputs/selection_justification_v6.csv.
+
+Les trois cas de développement (outputs/debug_instances.csv) sont distincts des 15 cas finaux. Ils servent à préparer le protocole et les prompts, et ne doivent pas être mélangés à l'évaluation finale. Les tableaux lisibles sont disponibles dans outputs/*_instances_readable_v6.csv et .html.
+
+3. Explications XAI et limites
+Les explications sont calculées sur la prédiction de classe du modèle, avec les références techniques suivantes :
 
-Python 3.10–3.12 recommandé.
+Méthode	Résultat pour les 15 cas finaux	Fichiers
+SHAP	15/15 explications ; sept variables originales les plus contributives, somme des autres et vérification de l'additivité	shap_v6.jsonl, shap_audit_v6.json
+Anchors	15 recherches effectuées ; 8 passent le premier critère synthétique, 5 passent aussi les contrôles descriptifs supplémentaires	anchors_v6.jsonl, anchors_validation_v7.json, anchors_llm.jsonl
+DiCE	4 contrefactuels vérifiés ; 11 cibles inatteignables dans le domaine financier autorisé	dice_v6.jsonl, dice_inputs_audit_v6.json
+SHAP. Les contributions décrivent les calculs du modèle, sans démontrer de causalité. Une explication SHAP peut être correcte même lorsque la prédiction est erronée.
 
-```bash
-python -m venv .venv
-source .venv/bin/activate  # Windows : .venv\\Scripts\\activate
-pip install -r requirements.txt
-cp .env.example .env       # facultatif, uniquement pour les appels API
-```
+Anchors. Seules les cinq règles passant les critères descriptifs de présentation sont proposées comme règles explicatives dans les prompts LLM. Les autres cas portent un statut explicite (insufficient_support, search_criterion_not_met, not_validated, etc.). Exemple : test_1454 a un support de 0/3 096 malgré sa précision synthétique ; test_3240 n'a pas atteint le seuil de recherche de 0,95. Les valeurs exactes des bornes restent dans le JSON technique ; les seuils arrondis n'existent que pour la lecture. Attention : la précision du sampler Alibi est sensible à la taille des lots ; l'accord mesuré sur l'apprentissage est descriptif, non une validation statistique indépendante.
 
-Le CSV UCI est dans `data/data.csv` (séparateur `;`). Source : UCI Machine Learning Repository, DOI [10.24432/C5MC89](https://doi.org/10.24432/C5MC89), licence CC BY 4.0. Citez Realinho et al. (2022) et UCI dans votre rapport.
+DiCE. Méthode random, un seul contrefactuel demandé par cas, cible Graduate si la prédiction diffère de Graduate, sinon Dropout. La politique expérimentale a limité les changements à Tuition fees up to date et Debtor, avec directions autorisées et hypothèses de faisabilité financière. L'énumération des configurations autorisées a confirmé 4 cas atteignables et 11 non atteignables sous ces contraintes. Cela ne démontre ni l'absence de possibilités d'accompagnement ni une défaillance intrinsèque de DiCE. La politique stricte limitée aux frais atteint 2/15 ; l'extension exploratoire par la bourse n'ajoute aucun cas atteignable (outputs/dice_policy_comparison_v7.json). Il faut signaler explicitement l'écart avec l'attente de l'énoncé d'un contrefactuel par instance. Les changements vers Dropout sont des comparaisons défavorables, jamais des recommandations.
 
-## Exécution
+La théorie du domaine (outputs/domain_theory.json, outputs/domain_theory.csv) classe les 30 variables en 1 actionnable, 5 conditionnelles, 12 immuables et 12 non actionnables. Les variables historiques du premier semestre ne sont pas modifiées rétroactivement.
 
-Depuis la racine du dépôt :
+4. Expérimentation LLM
+Trois niveaux de contextualisation, avec système commun :
 
-```bash
-python -m src.train_compare
-python -m src.evaluate
-python -m src.explain
-```
+N1 : modèle, instance, probabilités et sortie d'une méthode XAI.
+N2 : N1 + théorie du domaine (sens des variables, bornes, dépendances, actionnabilité).
+N3 : N2 + profil du destinataire (etudiant, famille, enseignant).
+Trois générateurs configurés dans src/llm_client.py :
 
-Puis configurez `GROQ_API_KEY`, `MISTRAL_API_KEY`, `GEMINI_API_KEY` et `JUDGE_API_KEY` dans `.env` selon les fournisseurs choisis. Les noms exacts de modèles sont configurables dans ce fichier et doivent être consignés avec la date dans `outputs/llm_calls.jsonl`.
+Famille	Fournisseur API	Identifiant configuré
+Qwen	Groq	qwen/qwen3.8-27b
+GPT-OSS	Groq	openai/gpt-oss-120b
+Gemini	Google	gemini-3.5-flash-lite
+Température demandée : 0.2 ; les fournisseurs peuvent appliquer certaines options différemment. Vérifier l'accès réel, les tarifs et les quotas sur les comptes du groupe avant tout lancement, puis noter les identifiants effectivement utilisés et les éventuelles restrictions.
 
-```bash
-python -m src.llm_pipeline generate  # N1, N2, N3 pour les 15 cas et 3 générateurs
-python -m src.llm_pipeline judge    # juge les réponses présentes; indépendant et contexte vierge
-streamlit run dashboard/app.py
-```
+Campagne finale : 15 × 3 méthodes × 5 configurations × 3 générateurs = 675 réponses attendues. Les 225 prompts distincts et les 675 jobs ont été vérifiés hors ligne. Ce contrôle ne signifie pas que les réponses existent déjà ou qu'elles sont scientifiquement fidèles. Les anciens résultats v5 ne sont pas réutilisés.
 
-Les appels sont facturés / soumis aux quotas du fournisseur, même lorsque celui-ci offre un niveau gratuit. Le cache est activé; les erreurs ne doivent pas être remplacées par des résultats inventés. Le script reprend les appels manquants au prochain lancement.
+Le générateur lit uniquement la clé llm_input dans outputs/xai_explanations.jsonl ; la vraie classe est stockée séparément (true_class_for_evaluation_only) pour éviter de contaminer les explications. Le cache vérifie le contenu exact des requêtes ; les appels réels sont journalisés dans outputs/llm_calls.jsonl, les réponses dans outputs/llm_generations.jsonl et les caches dans outputs/llm_cache/.
 
-## Structure des sorties
+5. Installation et environnement
+Utiliser Python 3.11, recommandé ici en raison de la compatibilité avec le modèle sauvegardé et scikit-learn==1.1.3. Éviter de mélanger ce modèle sérialisé avec un environnement scikit-learn==1.5.2.
 
-- `outputs/model_comparison.csv`, `calibration_curves.png`, `evaluation_results.json` : comparaison et évaluation.
-- `outputs/selected_instances.csv` : 15 instances exclusivement tirées du test; `debug_instances.csv` : cas séparés pour mettre au point les prompts.
-- `outputs/xai_explanations.jsonl` : une explication technique par méthode et par cas.
-- `outputs/llm_responses.jsonl` et `llm_calls.jsonl` : réponses et journal des appels (messages, fournisseur/modèle, température, version, date, hash du prompt).
-- `outputs/judge_scores.jsonl` : évaluations structurées par le juge.
+Sur macOS ou Linux, depuis la racine du dépôt :
 
-Le contenu sous `outputs/` peut contenir des exemples issus de données réelles : ne publiez aucune donnée personnelle ajoutée par votre groupe. Les appels API doivent utiliser exclusivement les données du jeu public et des profils fictifs.
+python3.11 -m venv .venv-legacy
+.venv-legacy/bin/python -m pip install -r requirements.txt
+.venv-legacy/bin/python -m pip check
+Le projet peut aussi être utilisé avec une installation Python 3.11 déjà configurée. Le tableau de bord peut être lancé avec l'environnement qui contient Streamlit (par exemple .venv sur la machine de développement) ; ne pas supposer que tous les environnements sont identiques.
 
-## Interprétation et limites
+Clés API (seulement pour --execute) : GROQ_API_KEY et GEMINI_API_KEY, définies dans l'environnement ou dans un fichier .env à la racine. Le code courant ne lit pas les anciens paramètres MISTRAL_API_KEY ou GROQ_MODEL de l'exemple historique. Ne jamais committer .env ni publier de clé. Le quatrième LLM juge et ses secrets relèvent du protocole séparé du membre chargé de l'évaluation.
 
-Le jeu est déséquilibré et Enrolled est une classe difficile. Le modèle présente des faux positifs et faux négatifs; une probabilité n'est pas une probabilité individuelle de réussite au sens causal. Les facteurs SHAP décrivent le comportement du modèle, non les causes du décrochage. Une explication générée par LLM peut être fausse même si elle est fluide. Les sorties doivent être contrôlées par des personnes, et ne doivent jamais servir seules à une décision défavorable.
+6. Commandes actuelles (ne pas exécuter les anciens scripts v5)
+Vérification hors ligne des 15 cas finaux
+.venv-legacy/bin/python -m src.check_project
+.venv-legacy/bin/python -m src.generation_campaign --campaign final
+Attendu : 225 prompts, 675 requêtes planifiées, aucun doublon, aucune vérité terrain dans les messages, aucun appel API.
 
-La méthode d'explication/règle peut échouer ou ne pas trouver de solution; l'absence de sortie n'est pas une explication. Signalez les échecs. Comparez les résultats avec les annotations manuelles demandées par le sujet; les scores d'un LLM-juge ne remplacent pas cette validation.
+Préparation et contrôle des trois cas de développement
+.venv-legacy/bin/python -m src.prepare_anchors_llm --campaign debug
+.venv-legacy/bin/python -m src.serialize_xai --campaign debug
+.venv-legacy/bin/python -m src.check_project --debug
+.venv-legacy/bin/python -m src.generation_campaign --campaign debug
+Il faut vérifier les sorties de ces commandes avant un appel API de développement.
 
-## Travaux à compléter pour le rendu
+Appels API réels (à autoriser explicitement)
+# Seulement après contrôle des clés, accès aux modèles et quotas :
+.venv-legacy/bin/python -m src.generation_campaign --campaign debug --execute --limit 3
 
-1. Produire et contrôler les artefacts en exécutant les scripts dans votre environnement.
-2. Remplir le rapport (10 pages maximum) avec les résultats réellement observés, le dictionnaire des variables, la théorie du domaine, les choix et les limites; ne recopiez pas de chiffres non reproduits.
-3. Faire les 30 annotations humaines à l'aveugle et calculer les accords inter-annotateurs et humain/juge.
-4. Vérifier la disponibilité, les quotas et l'identifiant exact des modèles au jour des expériences; ces offres évoluent.
-5. Tester chaque étape et documenter les erreurs rencontrées avant la soutenance.
+# Puis, une fois le protocole fixé et les cas debug contrôlés :
+.venv-legacy/bin/python -m src.generation_campaign --campaign final --execute --limit 3
 
-# XAI Lens — Démocratiser l'explicabilité de l'IA
+# Reprendre ensuite par lots ; sans --limit, terminer les requêtes manquantes :
+.venv-legacy/bin/python -m src.generation_campaign --campaign final --execute
+Les appels peuvent consommer le quota ou être facturés. Les erreurs ne doivent jamais être remplacées par des textes fabriqués. Le système vérifie l'identifiant et le hash du prompt avant de reprendre une génération, pour ne pas mélanger différentes campagnes.
 
-**Master 1 Informatique — Université Sorbonne Paris Nord**
-Introduction à l'IA explicable — 2026/2027
-Responsable : Louenas Bounia
-
-## 1. Présentation du projet
-
-Ce projet étudie la démocratisation des explications
-produites par un modèle prédictif du décrochage
-dans l'enseignement supérieur.
-
-L'objectif est de rendre les explications techniques
-compréhensibles, contextualisées et adaptées à
-différents destinataires : étudiant, famille et
-enseignant référent.
-
-Le système associe un modèle de classification,
-trois méthodes d'explicabilité locale et trois
-grands modèles de langage (LLMs).
-
-XAI Lens constitue un prototype pédagogique
-et expérimental. Il ne doit pas être utilisé
-seul pour prendre une décision concernant
-un étudiant.
-
-## 2. Données et modèle prédictif
-
-Jeu de données : Predict Students' Dropout
-and Academic Success — UCI Machine Learning Repository.
-
-- 4 424 instances.
-- 36 variables explicatives initiales.
-- 30 variables retenues pour la prédiction.
-- Trois classes : Dropout, Enrolled et Graduate.
-- Partition stratifiée : 70 % apprentissage,
-  30 % test.
-- Graine aléatoire : 42.
-
-La prédiction intervient après le premier semestre.
-Les variables du deuxième semestre sont exclues
-afin d'éviter une fuite temporelle.
-
-Source : Realinho et al. (2022).
-DOI : https://doi.org/10.24432/C5MC89
-Licence : CC BY 4.0.
-
-### Modèle retenu
-
-Random Forest :
-
-- n_estimators = 200
-- max_depth = 15
-- min_samples_leaf = 3
-
-Performances sur le jeu de test :
-
-| Indicateur | Valeur |
-|---|---:|
-| Exactitude | 73,42 % |
-| F1 macro | 0,6777 |
-| Rappel Dropout | 72,37 % |
-| Rappel Enrolled | 47,48 % |
-| Rappel Graduate | 83,41 % |
-
-## 3. Méthodes d'explicabilité
-
-Trois méthodes complémentaires sont utilisées :
-
-- **SHAP** : contributions locales des variables
-  au score de la classe expliquée.
-- **Anchors** : règles locales accompagnées
-  de leur précision et de leur couverture.
-- **DiCE** : recherche de modifications
-  hypothétiques de la classe prédite,
-  sous contraintes d'actionnabilité.
-
-Les résultats techniques utilisés par la campagne
-finale sont disponibles dans :
-
-`outputs/xai_explanations_corrected.jsonl`
-
-Les données de référence utilisées pour le calcul
-des explications corrigées proviennent du jeu
-d'apprentissage.
-
-L'absence de contrefactuel ne signifie pas
-qu'une amélioration de la situation réelle
-de l'étudiant est impossible.
-
-## 4. Démocratisation des explications
-
-Trois niveaux de contextualisation sont étudiés :
-
-| Niveau | Informations fournies |
-|---|---|
-| N1 | Modèle, instance, prédiction et sortie XAI |
-| N2 | N1 + théorie du domaine |
-| N3 | N2 + profil du destinataire |
-
-Trois profils sont définis pour N3 :
-
-- Étudiant
-- Famille
-- Enseignant
-
-La théorie du domaine décrit les variables,
-leurs contraintes, leurs dépendances et leur
-caractère actionnable.
-
-| Catégorie | Nombre de variables |
-|---|---:|
-| Actionnable | 1 |
-| Conditionnelle | 5 |
-| Immuable | 12 |
-| Non actionnable | 12 |
-
-## 5. Modèles génératifs
-
-Les trois générateurs utilisés sont :
-
-| Générateur | Fournisseur | Identifiant |
-|---|---|---|
-| Qwen | Groq | qwen/qwen3.8-27b |
-| GPT-OSS | Groq | openai/gpt-oss-120b |
-| Gemini | Google | gemini-3.5-flash-lite |
-
-Paramètres de la campagne finale :
-
-- Température : 0,2.
-- Version des prompts : v5.
-- Langue : français.
-- Longueur demandée : 100 à 150 mots.
-
-Les mêmes consignes expérimentales sont
-appliquées aux trois générateurs.
-
-Les prompts ont été améliorés à partir
-d'instances de mise au point distinctes
-des instances d'évaluation.
-
-## 6. Protocole expérimental
-
-La campagne finale comprend :
-
-- 15 instances de test.
-- 3 méthodes XAI.
-- 5 configurations de démocratisation.
-- 3 modèles génératifs.
-
-Nombre total de générations :
-
-15 × 3 × 5 × 3 = 675.
-
-### Résultats de la vérification structurelle
-
-| Indicateur | Résultat |
-|---|---:|
-| Générations enregistrées | 675 |
-| Identifiants uniques | 675 |
-| Combinaisons manquantes | 0 |
-| Combinaisons inattendues | 0 |
-| Doublons | 0 |
-| Réponses vides | 0 |
-| Tokens enregistrés | 2 640 200 |
-
-Chaque générateur et chaque méthode XAI
-sont représentés par 225 explications.
-
-Chaque configuration expérimentale
-est représentée par 135 explications.
-
-La validation structurelle ne garantit pas
-la fidélité sémantique des textes générés.
-
-L'évaluation indépendante par un LLM-juge
-et la validation humaine constituent
-les étapes complémentaires du protocole.
-
-## 7. Installation
-
-L'environnement principal utilisé
-est Python 3.11.
-
-Depuis la racine du dépôt :
-
-```bash
-python3.11 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-python -m pip check
-```
-
-Pour Windows, activer l'environnement avec :
-
-```bash
-.venv\Scripts\activate
-```
-
-### Configuration des clés API
-
-Cette étape est uniquement nécessaire
-pour effectuer de nouveaux appels API.
-
-```bash
-cp .env.example .env
-```
-
-Renseigner les clés correspondant aux
-fournisseurs utilisés :
-
-- GROQ_API_KEY
-- GEMINI_API_KEY
-
-La configuration du juge indépendant
-est à compléter selon le fournisseur retenu.
-
-Ne jamais publier le fichier `.env`.
-
-Respecter les conditions de confidentialité
-et les quotas des fournisseurs.
-
-## 8. Exécution du pipeline
-
-### Apprentissage et évaluation
-
-```bash
-python -m src.train_compare
-python -m src.evaluate
-```
-
-Attention : ces commandes peuvent produire
-de nouveaux artefacts. Ne pas écraser les
-résultats de l'expérience finale sans sauvegarde.
-
-### Compatibilité du modèle sauvegardé
-
-Le modèle initial a été sérialisé avec
-une ancienne version de scikit-learn.
-
-Son chargement pour le calcul des explications
-XAI corrigées a été vérifié dans un environnement
-séparé utilisant scikit-learn 1.1.3.
-
-La reproduction du calcul XAI nécessite donc
-un environnement compatible avec cet artefact,
-ou un réentraînement suivi d'une nouvelle
-validation expérimentale.
-
-### Préparation du domaine et des prompts
-
-```bash
-python -m src.domain_theory
-python -m src.prompt_builder
-python -m src.test_debug_prompts
-```
-
-### Vérification locale de la campagne
-
-```bash
-python -m src.generation_campaign --campaign final
-```
-
-Cette commande ne réalise aucun appel API.
-
-### Génération des explications
-
-```bash
-python -m src.generation_campaign --campaign final --execute --limit 15
-```
-
-La génération utilise un système de cache,
-de journalisation et de reprise.
-
-Les résultats déjà enregistrés sont conservés.
-Les erreurs temporaires compatibles avec la
-stratégie de reprise font l'objet de tentatives
-supplémentaires avec délai progressif.
-
-La campagne finale étant complète, il n'est
-pas nécessaire de la relancer pour consulter
-les résultats existants.
-
-## 9. Tableau de bord — XAI Lens
-
-Lancement :
-
-```bash
-python -m streamlit run dashboard/app.py --server.address 127.0.0.1
-```
-
-Adresse locale :
-
-http://localhost:8501
-
-Le tableau de bord utilise les résultats
-enregistrés et ne nécessite aucun appel LLM.
-
-### Fonctionnalités
-
-- Accueil et sélection du destinataire.
-- Espace étudiant, famille et enseignant.
-- Laboratoire XAI.
-- Visualisations SHAP, Anchors et DiCE.
-- Comparaison des niveaux N1, N2 et N3.
-- Comparaison à l'aveugle des générateurs.
-- Laboratoire de fidélité.
-- Exploration de la théorie du domaine.
-- Méthodologie et traçabilité.
-- Affichage des évaluations indépendantes
-  lorsque les fichiers compatibles sont présents.
-
-Les questions de suivi du parcours pédagogique
-sont distinctes du corpus expérimental des
-675 générations.
-
-## 10. Organisation du dépôt
-
-```
-data/
-    Données et dictionnaire des variables
-
-notebooks/
-    Exploration et expérimentation
-
-src/
-    Prétraitement, apprentissage, XAI,
-    théorie du domaine, prompts,
-    génération et validation
-
-prompts/
-    Prompts versionnés et profils destinataires
-
-outputs/
-    Résultats et journaux expérimentaux
-
-dashboard/
-    Application Streamlit XAI Lens
-
-reports/
-    Rapport et documentation
-```
-
-### Principaux fichiers expérimentaux
-
-| Fichier | Contenu |
-|---|---|
-| selected_instances.csv | 15 instances d'évaluation |
-| debug_instances.csv | Instances de mise au point |
-| evaluation_results.json | Performances du modèle |
-| model_comparison.csv | Comparaison des modèles |
-| xai_explanations_corrected.jsonl | Référence XAI finale |
-| domain_theory.json | Théorie du domaine |
-| domain_theory.csv | Théorie du domaine tabulaire |
-| debug_generations_v4.jsonl | Mise au point des prompts |
-| validation_v5.jsonl | Validation ciblée de v5 |
-| llm_generations_v5.jsonl | 675 générations finales |
-| llm_calls_v2.jsonl | Journal des appels LLM |
-
-Les fichiers expérimentaux ne doivent être
-partagés que dans le respect des exigences
-de confidentialité du projet.
-
-## 11. Évaluation et limites
-
-Les explications générées peuvent contenir :
-
-- Des omissions.
-- Des erreurs numériques.
-- Des interprétations causales injustifiées.
-- Des recommandations insuffisamment fondées.
-- Des erreurs d'interprétation de la sortie XAI.
-
-Une explication fluide n'est pas nécessairement
-une explication fidèle.
-
-Les scores du juge indépendant doivent être
-confrontés à une validation humaine.
-
-Le modèle présente également des limites,
-notamment concernant la classe Enrolled.
-
-Les probabilités prédites, les contributions
-SHAP, les règles Anchors et les contrefactuels
-ne constituent ni des verdicts ni des garanties
-sur l'avenir académique d'un étudiant.
-
-## 12. État de la contribution
-
-- Théorie du domaine : terminée.
-- Profils destinataires : terminés.
-- Prompts et intégration LLM : terminés.
-- Campagne finale : 675/675.
-- Validation structurelle : réussie.
-- Tableau de bord XAI Lens : implémenté.
-- Évaluation indépendante : intégration à finaliser.
-- Validation humaine : à compléter par le groupe.
+Dashboard local, sans appel API
+.venv/bin/python -m streamlit run dashboard/app.py
+# Ou utiliser .venv-legacy/bin/python si Streamlit y est installé.
+Le dashboard comporte cinq filtres expérimentaux (instance, méthode XAI, modèle générateur, niveau, destinataire N3), quatre panneaux (prédiction, XAI technique, explication LLM, jugement) et des parcours pédagogiques. Avant génération ou jugement, il affiche des états vides sans inventer des résultats. Les FAQ pédagogiques déterministes sont distinctes des 675 réponses expérimentales.
+
+Ne pas exécuter python -m src.evaluate sur la campagne actuelle. Ce programme réentraîne le modèle et remplace la sélection ; la version nettoyée le bloque sans le drapeau explicite --retrain-and-reset-selection. Une nouvelle reproduction intégrale exige le recalcul de toute la chaîne XAI, des prompts et des résultats.
+
+7. Organisation du dépôt et preuves pour le rapport
+data/             données UCI et dictionnaire
+notebooks/        exploration initiale
+src/              modèles, sélection, XAI, théorie, prompts et campagne
+prompts/          prompts système, template utilisateur et 3 profils
+outputs/          modèle, évaluations, références XAI, campagnes, journaux
+ dashboard/       tableau de bord Streamlit
+reports/          rapport et annexes
+Fichiers fondamentaux à citer et à conserver :
+
+Objectif	Fichiers
+Comparaison et évaluation	model_comparison.csv, evaluation_results.json, calibration_curves.png
+Modèle sauvegardé	model.joblib, model_rebuild_v6.json
+Sélection et justification	selected_instances.csv, selection_justification_v6.csv, selection_audit_v6.json
+SHAP et contrôles	shap_v6.jsonl, shap_audit_v6.json
+Anchors et limites	anchors_v6.jsonl, anchors_validation_v7.json, anchors_llm.jsonl
+DiCE et faisabilité	dice_v6.jsonl, dice_inputs_audit_v6.json, dice_policy_comparison_v7.json
+Référence LLM actuelle	xai_explanations.jsonl
+Générations à produire	llm_generations.jsonl, llm_calls.jsonl, llm_cache/
+L'ancienne campagne v5 est archivée hors des sorties actives. Les fichiers llm_generations_v5.jsonl, xai_explanations_corrected.jsonl, llm_calls_v2.jsonl et les caches historiques ne doivent pas servir aux analyses de la sélection actuelle.
+
+8. Évaluation indépendante et travail de groupe
+L'évaluation du quatrième LLM, indépendant des trois générateurs, est prise en charge par un autre membre du groupe. Les résultats pourront être affichés en lecture seule par le dashboard une fois leur format et leurs identifiants vérifiés. Aucune note de juge n'est simulée ici.
+
+Deux membres du groupe doivent également examiner les mêmes 30 réponses tirées aléatoirement et comparer leur accord, ainsi que l'accord humain–juge (par exemple : corrélation de Spearman / kappa pondéré selon le critère). Cette tâche ne doit pas être présentée comme terminée sans annotations réelles. Préserver l'aveuglement sur le générateur et le niveau lorsque le protocole le demande.
+
+9. Rapport et limites
+Le rapport demandé est limité à 10 pages hors annexes. Inclure méthodologie, choix du modèle, justification des 15 étudiants, comparaisons SHAP/Anchors/DiCE, prompts et profils, résultats LLM et jugement obtenus réellement, évaluation humaine, analyse des erreurs, quotas/latences, limites et reproductibilité.
+
+Points à discuter sans les minimiser : précision et couverture Anchors (ainsi que sensibilité à la taille des lots et cas sans support), 11 cibles DiCE inatteignables sous les changements financiers autorisés, précisions faibles pour les contrefactuels vers Dropout, classe Enrolled difficile à prédire, et risque d'hallucinations ou de recommandations causales non fondées dans les réponses LLM.
+
+Les explications techniques et reformulées doivent toujours être présentées comme descriptions du modèle et non comme recommandations individuelles ni certitudes sur le parcours des étudiants.

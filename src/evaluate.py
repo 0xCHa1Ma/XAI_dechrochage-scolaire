@@ -57,8 +57,8 @@ def build_test_instances(model: Pipeline) -> tuple[pd.DataFrame, pd.DataFrame]:
         sorted_probabilities[:, -1] - sorted_probabilities[:, -2]
     )
     instances["is_correct"] = instances["true_class"] == instances["predicted_class"]
-    instances["is_uncertain"] = False
-
+    # Définition du sujet : prédiction incertaine si la probabilité maximale < 0,6.
+    instances["is_uncertain"] = instances["confidence"] < 0.6
     # Le cas le plus incertain est celui qui a le plus petit écart de probabilités.
     uncertain_index = instances["probability_margin"].idxmin()
     selected_indices = [uncertain_index]
@@ -103,7 +103,6 @@ def build_test_instances(model: Pipeline) -> tuple[pd.DataFrame, pd.DataFrame]:
         )
 
     selected = instances.loc[selected_indices].copy()
-    selected.loc[uncertain_index, "is_uncertain"] = True
     if set(selected["true_class"]) != set(CLASS_LABELS):
         raise RuntimeError("Les trois classes ne sont pas représentées dans les 15 cas.")
     if int((~selected["is_correct"]).sum()) < 2:
@@ -254,4 +253,22 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser(
+        description="Réentraînement original : écrase le modèle et la sélection de cas."
+    )
+    parser.add_argument(
+        "--retrain-and-reset-selection",
+        action="store_true",
+        help="Réentraîner explicitement et écraser model.joblib et les CSV de sélection."
+    )
+    args = parser.parse_args()
+    if not args.retrain_and_reset_selection:
+        parser.error(
+            "Action bloquée : cette version réentraîne le modèle ET remplace "
+            "les 15 cas déjà validés. Pour la campagne actuelle, n'exécutez "
+            "pas evaluate.py ; utilisez les fichiers outputs existants. "
+            "Le drapeau --retrain-and-reset-selection est réservé à une "
+            "nouvelle reproduction complète nécessitant de recalculer tous les XAI."
+        )
     main()

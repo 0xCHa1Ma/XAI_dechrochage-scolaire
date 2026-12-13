@@ -1,0 +1,75 @@
+{
+  "stage": "selection_validated_xai_to_recompute",
+  "seed_start": 42,
+  "accepted_seed": 350,
+  "draws_examined": 309,
+  "quotas": {
+    "correct_confident": 6,
+    "correct_uncertain": 4,
+    "wrong_uncertain": 3,
+    "wrong_confident": 2
+  },
+  "uncertainty_definition": "max_probability < 0.6, sans arrondi",
+  "sampling": "IDs triés ; numpy.default_rng(seed) ; tirage sans remise par catégorie ; premier tirage admissible",
+  "selected_ids": [
+    "test_0108",
+    "test_1314",
+    "test_1454",
+    "test_1856",
+    "test_2020",
+    "test_2396",
+    "test_2678",
+    "test_2801",
+    "test_3240",
+    "test_3528",
+    "test_3944",
+    "test_3954",
+    "test_4014",
+    "test_4189",
+    "test_4310"
+  ],
+  "debug_ids": [
+    "test_0356",
+    "test_1400",
+    "test_2615"
+  ],
+  "criteria": {
+    "15 cas distincts": true,
+    "Quotas 6 / 4 / 3 / 2": true,
+    "Trois classes réelles": true,
+    "Au moins 2 erreurs": true,
+    "Au moins 1 prédiction incertaine": true,
+    "Au moins 6 prédictions confiantes": true,
+    "Au moins 2 Dropout prédits avec indicateur financier": true,
+    "Au moins 1 cas avec zéro unité validée": true,
+    "Au moins 1 cas âgé de 30 ans ou plus à l'inscription": true,
+    "Au moins 1 cas en cours du soir": true,
+    "Au moins 1 cas boursier": true,
+    "Au moins 3 cas avec Gender = 0": true,
+    "Au moins 3 cas avec Gender = 1": true,
+    "Au moins 6 filières": true,
+    "Au moins 1 erreur confiante": true,
+    "Au moins 1 Dropout correct/confiant avec indicateur financier": true,
+    "Au moins 1 cas correct/confiant prédit Dropout": true,
+    "Au moins 1 cas correct/confiant prédit Enrolled": true,
+    "Au moins 1 cas correct/confiant prédit Graduate": true
+  },
+  "python_version": "3.11.18",
+  "package_versions": {
+    "numpy": "1.26.4",
+    "pandas": "1.5.3",
+    "scikit-learn": "1.1.3",
+    "scipy": "1.11.4",
+    "joblib": "1.4.2"
+  },
+  "sha256": {
+    "outputs/model.joblib": "cdc7d189b659a351b9e98918e9347678142682c5631828b20b4b6ee8b1013d9b",
+    "data/data.csv": "19737f02127e85ef29af536e46888a7721b6c530c3e1c6aedfbb09109c030a71",
+    "src/data_pipeline.py": "a237f2fbd45a3734fecadf0ca8a12995ebd5f8abbefcd5e6c49f63f5621097e6",
+    "src/audit_test_instances.py": "d42e5b1045f311aa6a9ce048c350f0cd778a8e10d74ebe2c2c679af25badac30",
+    "src/select_instances_v6.py": "4579a5de58903e5eb18a83ac52490af39aa0d576ae1073b3f8367f6a0923d350",
+    "outputs/selected_instances.csv": "b1c01868e2ed5f4a3bf057997b2958fd4d22989e01d740bcdec8bf24898ed3b8",
+    "outputs/debug_instances.csv": "a6dff685302dd6345c5d0b346d8ce621e8bbaeb16f59d8d687880feab4153056",
+    "outputs/selection_justification_v6.csv": "135e008d9a11771b5c256e1a3523e7a6cea3a536c227b17b41b81b41c6868b08"
+  }
+}
