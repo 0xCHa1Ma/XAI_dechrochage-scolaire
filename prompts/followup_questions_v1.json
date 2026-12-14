@@ -1,0 +1,17 @@
+{
+  "etudiant": [
+    "Pourquoi moi ?",
+    "Qu'est-ce que je peux changer ?",
+    "Est-ce que je vais échouer ?"
+  ],
+  "famille": [
+    "Pourquoi notre fille est-elle signalée comme à risque ?",
+    "Comment pouvons-nous l'aider sans lui mettre la pression ?",
+    "Est-ce que c'est grave ? Va-t-elle arrêter ses études ?"
+  ],
+  "enseignant": [
+    "Quels leviers concrets puis-je utiliser pour l'accompagner ?",
+    "Quelle confiance puis-je accorder à cette prédiction ?",
+    "Que dois-je éviter de lui dire lors de l'entretien ?"
+  ]
+}

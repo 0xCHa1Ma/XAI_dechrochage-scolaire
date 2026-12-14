@@ -1,0 +1,4 @@
+﻿generator,modele,fournisseur,latence_mediane_s,mots_median,plus_de_180_mots,tokens_sortie_median,fins_anormales,reponses_juge_invalides
+gemini,gemini-3.5-flash-lite,google,1.85,206.0,170,326.0,0,0
+gpt_oss,openai/gpt-oss-120b,groq,2.23,220.0,213,808.0,0,0
+qwen,qwen/qwen3.8-27b,groq,1.13,159.0,54,260.0,0,0

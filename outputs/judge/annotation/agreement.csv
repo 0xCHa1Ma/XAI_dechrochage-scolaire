@@ -1,0 +1,6 @@
+﻿critère,kappa A-B,lecture A-B,kappa A-juge,kappa B-juge,Spearman humaines-juge,moyenne humaines,moyenne juge,juge - humaines
+fidelite,0.541,modéré,0.0,0.0,,4.75,5.0,0.25
+absence_hallucination,0.343,faible,0.0,0.0,,4.7,5.0,0.3
+respect_theorie_domaine,0.0,très faible,,0.0,,4.73,5.0,0.27
+adequation_profil,0.234,faible,0.0,0.0,,4.28,5.0,0.72
+actionnabilite,0.176,très faible,0.164,0.139,0.252,3.72,4.13,0.42
