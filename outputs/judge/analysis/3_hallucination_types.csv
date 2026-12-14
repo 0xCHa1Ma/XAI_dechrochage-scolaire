@@ -1,0 +1,8 @@
+﻿type (automatique),nombre,exemple
+Variable immuable ou non actionnable utilisée comme levier,15,"Discutez avec lui de ses méthodes de travail pour les semestres suivants, car les résultats passés sont immuables mais influencent les prédictions futures."
+"Valeur, chiffre ou ordre faux",10,L’analyse identifie six unités validées comme le facteur principal favorisant la réussite.
+Règle Anchors inventée ou modifiée,4,"Le mode de candidature (valeur 44) a une contribution de -0,0232 diminuant le score de décrochage."
+Autre,2,Il faut envisager un suivi plus complet des variables non exploitées.
+Contrefactuel présenté comme un conseil,2,L'état admissible ne permet aucun changement et conserve la prédiction initiale vers la classe Dropout.
+Sens d'influence inversé,2,Le statut de boursier a un impact moindre sur le risque prédit.
+Causalité ou certitude,1,Les contributions SHAP sont des causes avérées.

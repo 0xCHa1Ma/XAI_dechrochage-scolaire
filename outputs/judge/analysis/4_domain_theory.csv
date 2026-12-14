@@ -1,0 +1,5 @@
+﻿méthode,paires N1/N2,N1 : textes avec reco impossible,N2 : textes avec reco impossible,note théorie N1,note théorie N2,p-value Wilcoxon
+SHAP,45,1,2,4.91,4.91,1.0
+Anchors,45,0,0,5.0,4.98,0.3173
+DiCE,45,0,0,5.0,5.0,
+Toutes,135,1,2,4.97,4.96,0.7855
