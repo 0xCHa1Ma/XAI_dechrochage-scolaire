@@ -1,0 +1,19 @@
+
+
+QUESTION DE SUIVI
+
+Le destinataire a déjà reçu l'explication ci-dessous. Il pose maintenant une question.
+Réponds uniquement à cette question, en 60 à 120 mots, en un ou deux paragraphes.
+Pour cette réponse, ce format remplace le format habituel en trois paragraphes.
+Garde le même ton et respecte le profil du destinataire.
+Appuie-toi uniquement sur les données fournies ci-dessus (modèle, instance, prédiction,
+explication XAI, théorie du domaine). Ne change aucun fait de l'explication déjà envoyée.
+Si la réponse ne se trouve pas dans les données, dis-le simplement.
+
+<explication_deja_envoyee>
+{explanation}
+</explication_deja_envoyee>
+
+<question_de_suivi>
+{question}
+</question_de_suivi>

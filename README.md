@@ -104,6 +104,25 @@ Le dashboard comporte cinq filtres expérimentaux (instance, méthode XAI, modè
 
 Ne pas exécuter python -m src.evaluate sur la campagne actuelle. Ce programme réentraîne le modèle et remplace la sélection ; la version nettoyée le bloque sans le drapeau explicite --retrain-and-reset-selection. Une nouvelle reproduction intégrale exige le recalcul de toute la chaîne XAI, des prompts et des résultats.
 
+Étapes 8 et 9 — Juge, validation humaine et cas d'usage
+Juge : mistral-small-latest (Mistral AI), autre famille et autre fournisseur que les trois générateurs, température 0, prompt prompts/judge_system_v2.txt + prompts/judge_user_v2.txt. Chaque appel ne contient que la référence (modèle, instance, prédiction, sortie XAI, théorie du domaine, reconstruites par src.prompt_builder au niveau N2), le profil du destinataire et le texte : ni le générateur ni le niveau (évaluation à l'aveugle). La sortie JSON est validée par le code et la cohérence est calculée par le code. Clé : MISTRAL_API_KEY dans le .env de la racine.
+
+# 1. Essai sur 15 textes (1 par configuration et par générateur), puis les 675 textes (environ 20 min, reprise automatique)
+python -m src.judge --limit 15
+python -m src.judge --all
+# 2. Le juge repère-t-il des erreurs placées exprès ? (5 textes x 5 pièges)
+python -m src.judge_sensitivity
+# 3. Analyses de la section 8.4 (tableaux et graphiques)
+python -m src.judge_analysis
+# 4. Validation humaine : 30 textes (10 par méthode, graine 42), 2 annotatrices, puis kappa pondéré et Spearman
+python -m src.human_validation prepare
+python -m src.human_validation agreement
+# 5. Cas d'usage Inès (test_3944) : 3 destinataires x 3 questions de suivi, appels journalisés (clé GROQ_API_KEY)
+python -m src.use_case
+
+Ajouter --simulation aux commandes 1, 2, 3 et 5 pour tester sans clé : les notes sont alors inventées et écrites dans des dossiers ignorés par git.
+Sorties : outputs/judge/ (notes.jsonl, calls.jsonl = journal complet des appels du juge, sensitivity.jsonl, analysis/, annotation/), outputs/judge_scores.jsonl (lu par le tableau de bord), outputs/use_case/ (ines.md, calls.jsonl). Le cache du juge (outputs/judge_cache/) n'est pas versionné : le journal calls.jsonl contient déjà chaque prompt et chaque réponse.
+
 7. Organisation du dépôt et preuves pour le rapport
 data/             données UCI et dictionnaire
 notebooks/        exploration initiale
