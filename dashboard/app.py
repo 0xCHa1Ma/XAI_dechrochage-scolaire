@@ -1177,6 +1177,7 @@ def aggregate_view(bundle):
         st.caption("Fichier de lecture prévu : outputs/judge_scores.jsonl, lié aux generation_id de la campagne finale. Le juge est géré séparément.")
         return
     st.caption(f"Source : {bundle['judge_source']} · {len(bundle['judged'])} évaluations reliées sur {len(bundle['index'])} générations disponibles.")
+    st.caption("Ces notes sont une borne haute : la validation humaine et le test de sensibilité (Méthodologie → Protocole & limites) montrent que le juge rate des erreurs fines.")
     if bundle["unmatched"] or bundle["judge_conflicts"]:
         st.warning(f"{bundle['unmatched']} lignes non reliées/invalides et {bundle['judge_conflicts']} identifiants en conflit exclus.")
     models = sorted({str(s.get("judge_model")) for s in bundle["judged"].values() if s.get("judge_model")})
@@ -1390,6 +1391,57 @@ def provenance_view(bundle):
     st.caption("Empreintes des fichiers au moment de la lecture, utiles pour comparer les versions. Ce n'est pas une preuve rétrospective de l'identité des prompts transmis.")
 
 
+JUDGE_DIR = OUT / "judge"
+SENSITIVITY_TARGETS = {"hallucination": ("Facteur inventé", "absence_hallucination"),
+                       "theorie": ("Conseil impossible (âge, nationalité)", "respect_theorie_domaine"),
+                       "certitude": ("Prédiction présentée comme certaine", "fidelite"),
+                       "inversion": ("Sens d'influence inversés", "fidelite"),
+                       "chiffre": ("Probabilité remplacée par 91 %", "fidelite")}
+
+
+def judge_validation_section():
+    """Validation du juge (étape 8.5) : lit les fichiers produits par src.human_validation,
+    src.judge_sensitivity et la relecture manuelle. N'affiche rien d'inventé."""
+    agreement = JUDGE_DIR / "annotation" / "agreement.csv"
+    if agreement.exists():
+        st.markdown("**Validation humaine** : 30 explications (10 par méthode, graine 42), notées séparément par "
+                    "deux membres du groupe sans voir les notes du juge. Kappa de Cohen pondéré (quadratique).")
+        st.dataframe(pd.read_csv(agreement), hide_index=True, use_container_width=True)
+        st.caption("Kappa nul ou non défini : la note du juge (ou d'une annotatrice) est constante sur les 30 textes, "
+                   "l'accord n'est alors pas mesurable. « juge - humaines » positif : juge plus indulgent.")
+    else:
+        st.caption("Validation humaine : fichier outputs/judge/annotation/agreement.csv absent.")
+
+    sensitivity = JUDGE_DIR / "sensitivity.jsonl"
+    rows = [r for r in read_jsonl(sensitivity, []) if r.get("valide")] if sensitivity.exists() else []
+    originals = {r["generation_id"]: r for r in rows if r["piege"] == "original"}
+    if originals:
+        table = []
+        for trap, (label, criterion) in SENSITIVITY_TARGETS.items():
+            trapped = [r for r in rows if r["piege"] == trap and r["generation_id"] in originals]
+            if not trapped:
+                continue
+            drops = [originals[r["generation_id"]][criterion] - r[criterion] for r in trapped]
+            graves = [r["nb_erreurs_graves"] > originals[r["generation_id"]]["nb_erreurs_graves"] for r in trapped]
+            table.append({"Erreur placée exprès": label, "Critère visé": criterion, "Textes": len(trapped),
+                          "Note baissée (≥ 1 point)": sum(d >= 1 for d in drops),
+                          "Signalée seulement en erreur grave": sum(g and d < 1 for d, g in zip(drops, graves)),
+                          "Baisse moyenne": round(sum(drops) / len(drops), 2)})
+        st.markdown("**Test de sensibilité** : erreurs connues insérées dans un texte par configuration.")
+        st.dataframe(pd.DataFrame(table), hide_index=True, use_container_width=True)
+
+    reviewed = JUDGE_DIR / "analysis" / "3_incorrect_claims_reviewed.csv"
+    if reviewed.exists():
+        verdicts = pd.read_csv(reviewed)["verdict (relecture manuelle)"].astype(str)
+        real = int(verdicts.str.startswith("Vraie").sum())
+        st.markdown(f"**Relecture manuelle des affirmations marquées incorrectes** : {real} vraies erreurs "
+                    f"sur {len(verdicts)} alertes du juge ({len(verdicts) - real} fausses alertes).")
+
+    st.info("Lecture : le juge repère les ajouts grossiers (facteur inventé, conseil impossible) mais rate des "
+            "altérations fines des faits (chiffre, signe, certitude). Ses notes, presque toujours à 5, sont donc "
+            "une borne haute de la qualité des explications.")
+
+
 def methodology(bundle):
     hero("MÉTHODOLOGIE / TRANSPARENCE", "La preuve avant la conclusion.", "Documenter le modèle, les connaissances métier, les conditions expérimentales et les limites, pour rendre le projet reproductible.")
     view=st.radio("Vue",["Modèle prédictif","Théorie du domaine","Campagne & provenance","Protocole & limites"],horizontal=True,key="method_view")
@@ -1402,9 +1454,8 @@ def methodology(bundle):
         st.markdown("**N1** : modèle, instance, prédiction, XAI.  \n**N2** : N1 + théorie du domaine.  \n**N3** : N2 + profil du destinataire.")
         st.write("Les trois cas de mise au point sont distincts des 15 cas finaux. Les générations précédentes ne sont pas mélangées avec la campagne actuelle.")
         section("Évaluation indépendante",LILAC)
-        st.write("Le protocole impose un juge distinct des générateurs, à contexte vierge et à l'aveugle, évaluant les explications par rapport aux références objectives. Les cinq notes sont sur 5. La cohérence est calculée à partir des affirmations vérifiables.")
-        st.write("Deux membres du groupe doivent annoter manuellement les mêmes 30 réponses, sans connaître les notes du juge. L'accord entre humains et avec le juge, et l'analyse des désaccords, sont à documenter séparément.")
-        st.caption("Aucun résultat d'accord humain n'est affiché tant que son schéma et ses valeurs n'ont pas été fournis et validés.")
+        st.write("Le protocole impose un juge distinct des générateurs, à contexte vierge et à l'aveugle, évaluant les explications par rapport aux références objectives. Les cinq notes sont sur 5. La cohérence est calculée à partir des affirmations vérifiables. Juge utilisé : mistral-small-latest (Mistral AI), température 0, prompt prompts/judge_system_v2.txt ; référence reconstruite par src.prompt_builder (niveau N2) ; ni le générateur ni le niveau ne sont transmis.")
+        judge_validation_section()
         section("Limites et responsabilité",PEACH)
         st.write("Les attributions SHAP ne démontrent pas une causalité. Anchors : 5 règles satisfont les critères descriptifs de présentation ; les autres restent non validées et les précisions dépendent du sampler. DiCE : 4 contrefactuels vérifiés, 11 cibles inatteignables dans le domaine financier retenu. Les LLMs peuvent halluciner ; la qualité du juge n'est pas garantie par son indépendance.")
         st.write("Prototype de recherche : pas de collecte de nouveaux dossiers, pas de compte étudiant, pas d'authentification réelle et aucune décision automatisée. Les modes destinataires sont des perspectives de démonstration, pas des permissions d'accès. Ne pas déployer publiquement les dossiers ou traces sans vérification de confidentialité et autorisation appropriée.")
