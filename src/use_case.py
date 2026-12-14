@@ -15,6 +15,7 @@ Pour chaque destinataire (étudiante, famille, enseignant référent) :
     python -m src.use_case --generator gemini
     python -m src.use_case --simulation       (test sans clé)
 
+Durée : environ 10 minutes (quota gratuit de Groq : un appel par minute).
 Sorties : outputs/use_case/calls.jsonl (journal complet) et outputs/use_case/ines.md (pour le rapport).
 """
 
@@ -23,6 +24,8 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
+import time
 
 from src.judge import OUT, PROMPTS, append_jsonl, read_jsonl
 from src.prompt_builder import PROFILES, build_prompt
@@ -56,8 +59,22 @@ def ask(generator, messages, folder, simulation):
         answer = {"text": "(réponse simulée)", "generator": generator, "provider": "simulation",
                   "model": "simulation", "temperature": None, "timestamp": None, "latency_seconds": 0}
     else:
+        from openai import RateLimitError
+
         from src.llm_client import generate_explanation
-        answer = generate_explanation(generator, messages)
+        # Niveau gratuit de Groq : environ 7 000 tokens d'entrée par minute pour Qwen,
+        # soit un seul appel par minute ici. On attend le délai indiqué par Groq puis on réessaie.
+        for _ in range(8):
+            try:
+                answer = generate_explanation(generator, messages)
+                break
+            except RateLimitError as exc:
+                found = re.search(r"try again in ([\d.]+)s", str(exc))
+                wait = float(found.group(1)) + 3 if found else 60
+                print(f"   quota Groq atteint : pause de {wait:.0f} s, puis nouvel essai")
+                time.sleep(wait)
+        else:
+            raise SystemExit("Quota Groq toujours dépassé. Relance plus tard : les réponses déjà obtenues sont gardées.")
     append_jsonl(folder / "calls.jsonl", {"cache_key": key, "prompt_version": FOLLOWUP_VERSION,
                                           "messages": messages, **answer})
     return answer["text"]
